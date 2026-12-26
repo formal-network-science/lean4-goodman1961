@@ -1,0 +1,207 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Goodman 1961: snowball sampling"
+  description: >-
+    A Lean 4 formalization of Goodman, "Snowball Sampling" (Annals of Mathematical Statistics 32,
+    148-170, 1961). Each individual of a finite population would name k others. In an s stage k name
+    snowball sample, a random sample is interviewed, then those whom its members name, and so on for
+    s stages. The sample serves to estimate the number of groups of s + k individuals who reach
+    each other, and nobody else, in s steps along the names: the mutual relationships for s = k = 1,
+    the circular relationships for k = 1, the cliques for s = 1.
+
+
+    Proved: the number of relationships observed with a member in the initial sample is binomial, and
+    gives an unbiased estimator with an explicit variance; the maximum expected number of
+    individuals interviewed (Theorems 2 and 3); the comparison with samples that have one stage
+    less; the expected numbers of cliques and of circles when everybody names others at random; and
+    the limit in probability of the proportion of the population that is interviewed.
+
+
+    The paper's Theorem 1, that this estimator has minimum variance among the unbiased estimators
+    based on a simplified set of the data, is false at some very small populations. It is proved at
+    all the others, for all s and k, with counterexamples at the exceptions. For s = k = 1 these are the
+    populations with one mutual relationship and one or two other individuals.
+  authors:
+    - "The-Anh Vu-Le"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "The-Anh Vu-Le"
+
+classification:
+  arxiv: ["math.ST", "math.PR", "stat.ME", "cs.SI"]
+  msc2020: ["62D05", "62F10", "62B05", "05C80", "91D30"]
+
+sources:
+  - title: "Snowball Sampling"
+    authors:
+      - "Leo A. Goodman"
+    id: "doi:10.1214/aoms/1177705148"
+    type: "article"
+    location: "Annals of Mathematical Statistics 32, 148-170 (1961)"
+    relationship: "formalizes"
+    author_endorsement: "not-contacted"
+    note: >-
+      By the paper's arguments, with Theorem 1 and its extensions corrected at the populations where
+      they fail.
+  - title: "Conditional expectation and unbiased sequential estimation"
+    authors:
+      - "David Blackwell"
+    id: "doi:10.1214/aoms/1177730497"
+    type: "article"
+    location: "Annals of Mathematical Statistics 18, 105-110 (1947)"
+    relationship: "formalizes"
+    note: >-
+      The conditional expectation of an unbiased estimator given a sufficient statistic is unbiased,
+      and its variance is no larger (p. 106, with Theorem 2), by the source's arguments. The case of
+      equality and the rest of the article are not formalized.
+  - title: "Some problems in minimax point estimation"
+    authors:
+      - "J. L. Hodges, Jr."
+      - "E. L. Lehmann"
+    id: "doi:10.1214/aoms/1177729838"
+    type: "article"
+    location: "Annals of Mathematical Statistics 21, 182-197 (1950)"
+    relationship: "background"
+    note: >-
+      Goodman cites p. 186 for the convexity of -log x, that is, Jensen's inequality, which is proved
+      from Mathlib's. The article was not read.
+
+related_formalizations: []
+
+status:
+  scope: >-
+    The mathematical claims of the paper are formalized and proved, those in running text included,
+    with the two results that its proofs cite, from Blackwell and from Hodges and Lehmann. False as
+    printed, with counterexamples proved: Theorem 1 and its extensions to all s and k and to the
+    estimator of the variance, at some populations with exactly one relationship, and the claim that
+    the estimator is the only unbiased one based on the sufficient statistic (x, z). Theorem 1 and
+    its extensions are proved at all the other populations, and the estimator is proved to be the
+    only unbiased one based on x. With a condition that the paper leaves
+    implicit: a population of at least three individuals for the insufficiency of x when the size is
+    known, a positive sampling fraction for one inequality of Section 4, and a fixed number of
+    relationships for the limits of Section 6. Not formalized: practical advice, announcements
+    without a precise statement, what the paper puts beyond its scope, and its remarks on earlier
+    uses of binomial sampling.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-6", "claude-haiku-5-5"]
+      framework: "Claude Code 2.1.358 (VS Code extension)"
+      tool_setup: >-
+        The formalize-math-paper skill (https://github.com/vltanh/formalize-math-paper), version
+        4.8.3: a main session that wrote the inventory, the statements, part of the proofs and the
+        documents, and sub-agents of the same model that proved results in parallel and checked the
+        statements, the proofs, the findings, the literature and the report. A sub-agent with
+        Claude Haiku 5.5 read a web page for the account of the literature.
+      cost:
+        wall_time: "1.70 h"
+        spend_usd: "not tracked"
+        hardware: "local machine"
+      prompting_notes: >-
+        The maintainer asked for the formalization of the paper with the formalize-math-paper skill.
+  spend_usd: "not tracked"
+  notes: >-
+    The maintainer chose the paper; Claude Code with Claude Opus 5.6 wrote the formalization and the
+    documents. No person has reviewed the proofs. See docs/Goodman1961/CREDITS.md in the repository
+    at the submitted commit.
+
+fidelity:
+  divergences: >-
+    Statements: the corrections and the conditions listed under the scope. Readings: a population is
+    a finite type with, for each individual, the set of the k others whom that individual would
+    name; the initial sample is a random subset that contains each individual independently with
+    probability p; an estimator is based on the sample when it takes the same value for two
+    populations with the same initial sample and the same answers of the individuals interviewed; an
+    estimator is unbiased, the population characteristics being completely unknown, when it is
+    unbiased for every population of every finite size, the empty population included, and the
+    report says what changes without it; naming at random is the uniform distribution on the
+    populations; a quotient by 0 is 0, as in Lean. The equation of the fourth degree of p. 154 is
+    that of the normal approximation of the likelihood, which the paper does not name. Proofs: they
+    follow the paper where it gives an argument, with one departure, in Theorem 1 and its
+    extensions. The paper solves the equations of unbiasedness for 0, 1, 2, ... relationships. When
+    no population has 0 relationships and the given number of other individuals, the first equation
+    is missing. The others determine the estimator up to a multiple of one function, which is
+    uncorrelated with the estimator when there are two relationships or more. The paper states many
+    claims without an argument, and their proofs are the formalization's own. See
+    docs/Goodman1961/REPORT.md, Sections 3 to 7.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Claude Opus 5.6 sub-agent, first check: the statements and the docstrings against the printed paper"
+    - "Claude Opus 5.6 sub-agent, second check: the proofs against the arguments of the paper and of Blackwell's article"
+    - "Claude Opus 5.6 sub-agent, third check: the findings, the report, the README and the metadata against the printed paper and the Lean code"
+    - "Claude Opus 5.6 sub-agent, fourth check: the account of the literature and the open directions"
+  notes: >-
+    Independent agents checked the statements, the proofs, the findings and the documents against
+    the pages of the paper. No person has reviewed the work.
+
+alignment:
+  namespace: "Goodman1961Challenge"
+  statements:
+    - source: "Section 1, mutual relationships"
+      lean: "Goodman1961Challenge.mem_relationships_one_two"
+      module: "Goodman1961.Challenge"
+      status: "proved"
+      note: "the two person one step one direction relationships are the pairs who would name each other"
+    - source: "Section 4, cliques"
+      lean: "Goodman1961Challenge.relationships_one_eq_cliques"
+      module: "Goodman1961.Challenge"
+      status: "proved"
+      note: "the 1 + k person one step k direction relationships are the cliques of k + 1 persons"
+    - source: "Section 3, circular relationships"
+      lean: "Goodman1961Challenge.relationships_eq_circular"
+      module: "Goodman1961.Challenge"
+      status: "proved"
+      note: "the s + 1 person s step one direction relationships are the circular ones"
+    - source: "Sections 2, 3 and 4, the estimator"
+      lean: "Goodman1961Challenge.estimator"
+      module: "Goodman1961.Challenge"
+      status: "proved"
+      note: "the binomial law of the number of relationships observed; the estimator is unbiased, with its variance"
+    - source: "Theorem 1"
+      lean: "Goodman1961Challenge.theorem1"
+      module: "Goodman1961.Challenge"
+      status: "proved, in a corrected form"
+      note: "minimum variance at every population except those with one mutual relationship and one or two other individuals (E1 in the report)"
+    - source: "Theorem 1, the exceptions"
+      lean: "Goodman1961Challenge.theorem1_counterexample"
+      module: "Goodman1961.Challenge"
+      status: "proved, a counterexample"
+      note: "at the exceptions another unbiased estimator has a smaller variance"
+    - source: "Section 4, the extension of Theorem 1"
+      lean: "Goodman1961Challenge.minimum_variance"
+      module: "Goodman1961.Challenge"
+      status: "proved, in a corrected form"
+      note: "for all s and k, except at the populations with one relationship and T other individuals, where T is between 1 and k, or k + 1 when s = 1"
+    - source: "Theorem 2"
+      lean: "Goodman1961Challenge.theorem2"
+      module: "Goodman1961.Challenge"
+      status: "proved"
+      note: "the maximum expected number of individuals interviewed for s = k = 1"
+    - source: "Theorem 3"
+      lean: "Goodman1961Challenge.theorem3"
+      module: "Goodman1961.Challenge"
+      status: "proved"
+      note: "the maximum for all s and k, for large populations; the paper omits the proof that it is attained"
+    - source: "Section 5, cliques"
+      lean: "Goodman1961Challenge.expected_cliques"
+      module: "Goodman1961.Challenge"
+      status: "proved"
+      note: "the expected number of cliques with random choices"
+    - source: "Section 5, circular relationships"
+      lean: "Goodman1961Challenge.expected_circles"
+      module: "Goodman1961.Challenge"
+      status: "proved"
+      note: "the expected number of circular relationships with random choices"
+    - source: "Section 5, the proportion interviewed"
+      lean: "Goodman1961Challenge.proportion_interviewed"
+      module: "Goodman1961.Challenge"
+      status: "proved"
+      note: "its limit in probability with random choices"
