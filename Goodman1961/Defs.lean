@@ -3,6 +3,7 @@ module
 public import Mathlib.Probability.Distributions.Binomial
 public import Mathlib.Probability.Moments.Covariance
 public import Mathlib.Probability.UniformOn
+public import Mathlib.Analysis.SpecialFunctions.Exponential
 
 /-!
 # Snowball sampling: the definitions
@@ -113,6 +114,12 @@ noncomputable def randomChoices (V : Type*) (k : ℕ) : Measure (Population V k)
 
 /-- `c_{sk} = k + k² + ⋯ + k^s`. -/
 def geomSum (s k : ℕ) : ℕ := ∑ t ∈ Finset.Icc 1 s, k ^ t
+
+/-- The limit `I_s` of the proportion of a large population with random choices that is interviewed in an
+`s` stage `k` name snowball sample: `I_0 = p` and `I_s = 1 - (1 - p) exp (-k I_{s-1})`. -/
+noncomputable def limitProportion (k : ℕ) (p : I) : ℕ → ℝ
+  | 0 => p
+  | s + 1 => 1 - (1 - p) * Real.exp (-(k * limitProportion k p s))
 
 end Goodman1961
 -- END SHARED DEFINITIONS

@@ -297,6 +297,15 @@ lemma isRelationship_congr {A : Finset V} (h : ∀ j ∈ A, P.names j = P'.names
     (hA : P.IsRelationship s A) : P'.IsRelationship s A := fun i hi => by
   rw [← within_congr fun j hj => h j (by rwa [hA i hi] at hj), hA i hi]
 
+omit [DecidableEq V] in
+variable (V k) in
+/-- `F` is determined by the data of a `t` stage snowball sample: it has the same value for two
+populations when the initial samples are the same and all the individuals interviewed give the same
+answers. The population `V`, its size included, is known here. -/
+def DeterminedByData {α : Type*} (t : ℕ) (F : Population V k → Set V → α) : Prop :=
+  ∀ (P P' : Population V k) (S : Set V),
+    (∀ i ∈ P.interviewed S t, P.names i = P'.names i) → F P S = F P' S
+
 variable [Fintype V]
 
 /-- The numbers of observed relationships are determined by the data of a `t` stage sample. -/
