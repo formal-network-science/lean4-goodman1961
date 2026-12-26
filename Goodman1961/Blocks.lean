@@ -123,10 +123,16 @@ variable (P s g) in
 the other individuals, are independent. -/
 lemma iIndepFun_trace : iIndepFun (fun (i : Option (P.relationships s g)) (S : Set V) =>
     S ∩ i.elim (⋃ A : P.relationships s g, (A.1 : Set V))ᶜ fun A => (A.1 : Set V))
-      setBer(Set.univ, p) :=
-  iIndepFun_inter_option (B := fun A : P.relationships s g => (A.1 : Set V)) (fun A B hAB => by
-    have := P.relationships_pairwiseDisjoint s g A.2 B.2 (fun h => hAB (Subtype.ext h))
-    exact Finset.disjoint_coe.2 this) p
+      setBer(Set.univ, p) := by
+  have h (A : P.relationships s g) : (A.1 : Set V) ⊆ ⋃ B : P.relationships s g, (B.1 : Set V) :=
+    Set.subset_iUnion (fun B : P.relationships s g => (B.1 : Set V)) A
+  refine iIndepFun_inter_setBernoulli ?_ p
+  rintro (_ | A) (_ | B) hAB
+  · exact absurd rfl hAB
+  · exact Set.disjoint_compl_left_iff_subset.2 (h B)
+  · exact Set.disjoint_compl_right_iff_subset.2 (h A)
+  · exact Finset.disjoint_coe.2 (P.relationships_pairwiseDisjoint s g A.2 B.2 fun h =>
+      hAB (congrArg some (Subtype.ext h)))
 
 variable (P s g) in
 /-- The numbers of individuals of the different relationships in the sample are independent. -/
@@ -182,33 +188,12 @@ theorem hasLaw_sampledOutside :
   simp only [sampledOutside]
   congr 1; ext i; simp [and_comm]
 
-section Moments
-
-omit [Fintype V] [DecidableEq V]
-
-variable {n : ℕ} {r : I} {X : Set V → ℕ}
-
-/-- Expectation of a function of a binomial variable with values in `ℕ`. -/
-lemma hasLaw_natCast (hX : HasLaw X Bin(n, r) setBer(Set.univ, p)) :
-    HasLaw (fun S => (X S : ℝ)) Bin(ℝ, n, r) setBer(Set.univ, p) :=
-  (hasLaw_map (X := (Nat.cast : ℕ → ℝ)) (P := Bin(n, r)) (by fun_prop)).comp hX
-
-lemma integral_natCast (hX : HasLaw X Bin(n, r) setBer(Set.univ, p)) :
-    ∫ S, (X S : ℝ) ∂setBer(Set.univ, p) = n * r := by
-  rw [integral_of_hasLaw_binomial (hasLaw_natCast p hX), mul_comm]
-
-lemma variance_natCast (hX : HasLaw X Bin(n, r) setBer(Set.univ, p)) :
-    Var[fun S => (X S : ℝ); setBer(Set.univ, p)] = n * r * (1 - r) :=
-  variance_of_hasLaw_binomial (hasLaw_natCast p hX)
-
-end Moments
-
 /-- The estimator based on the relationships with at least `d` individuals in the sample is
 unbiased. -/
 theorem integral_estimator (hp : (0 : ℝ) < p) (hd : 1 ≤ d) (hdg : d ≤ g) (ht : s ≤ t ∨ g ≤ d + t) :
     ∫ S, (P.observedAtLeast s g t d S : ℝ) / tailProb g d p ∂setBer(Set.univ, p) =
       P.numRelationships s g := by
-  rw [integral_div, integral_natCast p (P.hasLaw_observedAtLeast p hd ht)]
+  rw [integral_div, (P.hasLaw_observedAtLeast p hd ht).integral_binomial]
   exact mul_div_cancel_right₀ _ (tailProb_pos hp hdg).ne'
 
 /-- The variance of the estimator based on the relationships with at least `d` individuals in the
@@ -219,7 +204,7 @@ theorem variance_estimator (hp : (0 : ℝ) < p) (hd : 1 ≤ d) (hdg : d ≤ g)
       P.numRelationships s g * (1 - tailProb g d p) / tailProb g d p := by
   have h := (tailProb_pos hp hdg).ne'
   simp_rw [div_eq_mul_inv]
-  rw [variance_mul_const, variance_natCast p (P.hasLaw_observedAtLeast p hd ht)]
+  rw [variance_mul_const, (P.hasLaw_observedAtLeast p hd ht).variance_binomial]
   field_simp
 
 end Population

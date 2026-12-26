@@ -93,7 +93,7 @@ theorem hasLaw_w (hs : 1 ≤ s) :
   have h := P.hasLaw_observedAtLeast (s := s) (g := s + k) (t := s - 1) (d := k + 1) p' (by omega)
     (.inr (by omega))
   refine ⟨⟨tailProb (s + k) (k + 1) p', tailProb_mem _ _ _⟩, tailProb_eq_one_sub_missProb hs, h, ?_⟩
-  rw [Population.integral_natCast p' h, ← tailProb_eq_one_sub_missProb hs]
+  rw [h.integral_binomial, ← tailProb_eq_one_sub_missProb hs]
 
 /-- **Section 4** (`s4:Mstar`). The estimator `M* = w_{sk} / (1 - P_{s-1,k})` of `M_{sk}` from an
 `s - 1` stage sample is unbiased, with variance `M_{sk} P_{s-1,k} / (1 - P_{s-1,k})`. -/
@@ -106,7 +106,7 @@ theorem integral_variance_Mstar (hp : (0 : ℝ) < p') (hs : 1 ≤ s) :
   obtain ⟨r, hr, hlaw, hE⟩ := hasLaw_w (p' := p') P hs
   have h0 : 0 < 1 - missProb s k p' := by
     rw [← tailProb_eq_one_sub_missProb hs]; exact tailProb_pos hp (by omega)
-  have h := Population.variance_natCast p' hlaw
+  have h := hlaw.variance_binomial
   refine ⟨by rw [integral_div, hE, mul_div_cancel_right₀ _ h0.ne'], ?_⟩
   simp_rw [div_eq_mul_inv _ (1 - missProb s k p')]
   rw [variance_mul_const, h, hr]

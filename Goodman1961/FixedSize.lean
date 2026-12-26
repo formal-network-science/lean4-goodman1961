@@ -335,7 +335,7 @@ theorem fixedSize_y_binomial (hn : n ≤ Fintype.card V) (hN : 2 ≤ Fintype.car
       ∫ S, (P.y S : ℝ) ∂fixedSize V n = ∫ S, (P.y S : ℝ) ∂setBer(Set.univ, p)) := by
   obtain ⟨h1, h2, -⟩ := hasLaw_y (p := p) P
   refine ⟨h2, ?_, fun h => ?_⟩
-  · rw [Population.variance_natCast p h1]; push_cast; ring
+  · rw [h1.variance_binomial]; push_cast; ring
   · rw [h2, integral_y P hn hN, ← h]; ring
 
 /-- **Section 6** (`s6:means`). The expected values of `y₁`, `y₂` and `x₁₁`. -/

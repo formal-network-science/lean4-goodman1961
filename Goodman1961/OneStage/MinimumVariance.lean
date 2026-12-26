@@ -48,11 +48,11 @@ theorem integral_sample_size :
   have h2 : ∫ S, (S.ncard : ℝ) ∂setBer((Set.univ : Set V), p) = Fintype.card V * p := by
     have h := hasLaw_ncard_inter (Finset.univ : Finset V) p
     simp only [Finset.coe_univ, Set.univ_inter, Finset.card_univ] at h
-    exact Population.integral_natCast p h
+    exact h.integral_binomial
   refine ⟨h1, h2, ?_, ?_⟩
   · rw [← integral_add (integrable_of_finite' _) (integrable_of_finite' _)]
     simp_rw [← h1]; push_cast; rfl
-  · rw [(hasLaw_y P).2.1, Population.integral_natCast p (P.hasLaw_sampledOutside p)]
+  · rw [(hasLaw_y P).2.1, (P.hasLaw_sampledOutside p).integral_binomial]
 
 private lemma measureReal_inter_eq_mul {Ω α β : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
     [DiscreteMeasurableSpace α] [MeasurableSpace β] [DiscreteMeasurableSpace β] {μ : Measure Ω}

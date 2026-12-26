@@ -82,7 +82,8 @@ follow the paper's arguments, with one departure, which E1 forces (its Section 7
 
 - [Mathlib](https://github.com/leanprover-community/mathlib4).
 - [NetworkScience](https://github.com/formal-network-science/lean4-netsci), the root library of the
-  collection: the multinomial distribution.
+  collection: the multinomial distribution, random subsets with independent elements, and the mean and the
+  variance of a binomial variable.
 - [NetSciSampling](https://github.com/formal-network-science/lean4-netsci-sampling), the library of the hub.
   The proofs use nothing from it.
 

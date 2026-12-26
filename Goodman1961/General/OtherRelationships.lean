@@ -85,7 +85,7 @@ private lemma hasLaw_numAtLeast (hR : ∀ P, ∀ A ∈ R P, #A = g) (h1 : AtMost
     Set.disjoint_left.2 fun i hiA hiB => hAB (Subtype.ext (h1 P A.1 A.2 B.1 B.2 i hiA hiB))
   have hE : iIndepFun (fun (A : R P) (S : Set V) => d ≤ (S ∩ (A.1 : Set V)).ncard)
       setBer(Set.univ, p) :=
-    (iIndepFun_inter hB p).comp (fun _ T => d ≤ T.ncard) fun _ => .of_discrete
+    (iIndepFun_inter_setBernoulli hB p).comp (fun _ T => d ≤ T.ncard) fun _ => .of_discrete
   have h := hasLaw_ncard_of_iIndepFun hE (fun _ => .of_discrete)
     (r := ⟨tailProb g d p, tailProb_mem g d p⟩) fun A => by
       have h1 := (hasLaw_ncard_inter A.1 p).measureReal_eq (p := fun j => d ≤ j) .of_discrete
@@ -144,11 +144,11 @@ theorem other_relationships (hp : (0 : ℝ) < p) (hg : 1 ≤ g) {R : Population 
       (key P P' (fun i hi => (h2 P P' S hd i hi).1) (h3 P P' S hd))
       (key P' P (fun i hi => (h2 P P' S hd i hi).2) fun i hi j hj hij =>
         (h3 P P' S hd i hi j hj hij).symm)
-  · rw [integral_div, Population.integral_natCast p (hasLaw_numAtLeast hR h1 1 P)]
+  · rw [integral_div, (hasLaw_numAtLeast hR h1 1 P).integral_binomial]
     simp only [hr]
     exact mul_div_cancel_right₀ _ hr0
   · simp_rw [div_eq_mul_inv]
-    rw [variance_mul_const, Population.variance_natCast p (hasLaw_numAtLeast hR h1 1 P)]
+    rw [variance_mul_const, (hasLaw_numAtLeast hR h1 1 P).variance_binomial]
     simp only [hr]
     field_simp
     ring
@@ -213,7 +213,7 @@ theorem other_relationships_of_card (hp : (0 : ℝ) < p) {d : ℕ} (hd : 1 ≤ d
       exact fun j hj => ⟨hBA'' hj, hTS A' hj⟩
     exact numAtLeast_congr hd h1 (key P P' (h P P' S hP))
       (key P' P fun B hB hdB => (h P P' S hP B hB hdB).symm)
-  · rw [integral_div, Population.integral_natCast p (hasLaw_numAtLeast hR h1 d P)]
+  · rw [integral_div, (hasLaw_numAtLeast hR h1 d P).integral_binomial]
     exact mul_div_cancel_right₀ _ (tailProb_pos hp hdg).ne'
 
 /-- **Section 4** (`s4:other-members`). If (iii) is not satisfied, but (i) and (ii) are, an unbiased
@@ -246,7 +246,7 @@ theorem other_relationships_of_membership (hp : (0 : ℝ) < p) (hg : 1 ≤ g)
       change Set.ncard _ = Set.ncard _
       congr 1; ext i; simp [and_comm]
     have hg' : (g : ℝ) ≠ 0 := by positivity
-    rw [integral_div, Population.integral_natCast p hlaw', Nat.cast_mul]
+    rw [integral_div, hlaw'.integral_binomial, Nat.cast_mul]
     field_simp
 
 end Goodman1961

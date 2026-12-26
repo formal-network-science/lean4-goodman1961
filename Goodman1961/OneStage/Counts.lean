@@ -161,7 +161,7 @@ theorem hasLaw_y :
     refine h.congr (.of_forall fun S => ?_)
     simp only [Population.y]
     congr 1; ext i; simp [and_comm]
-  have hE := Population.integral_natCast p hlaw
+  have hE := hlaw.integral_binomial
   push_cast at hE
   refine ⟨hlaw, hE, fun hp => ?_⟩
   rw [integral_div, hE]
@@ -210,7 +210,7 @@ theorem hasLaw_y₂ :
         ∫ S, (P.y₂ S : ℝ) / (2 * p ^ 2) ∂setBer(Set.univ, p) = (P.numRelationships 1 2 : ℝ)) := by
   obtain ⟨r, hr, h⟩ := hasLaw_observed_two (p := p) P
   have h2 (S : Set V) : P.y₂ S / 2 = P.observed 1 2 1 S 2 := by rw [y₂_eq]; omega
-  have hE := Population.integral_natCast p h
+  have hE := h.integral_binomial
   rw [hr] at hE
   have hE' : ∫ S, (P.y₂ S : ℝ) / 2 ∂setBer(Set.univ, p) = P.numRelationships 1 2 * p ^ 2 := by
     rw [← hE]; congr 1; ext S; rw [y₂_eq]; push_cast; ring
@@ -232,7 +232,7 @@ theorem hasLaw_y₁ :
           (P.numRelationships 1 2 : ℝ)) := by
   obtain ⟨r, hr, h⟩ := hasLaw_observed_one (p := p) P
   have hlaw := h.congr (.of_forall (y₁_eq P))
-  have hE := Population.integral_natCast p hlaw
+  have hE := hlaw.integral_binomial
   rw [hr] at hE
   refine ⟨⟨r, hr, hlaw⟩, hE, fun hp0 hp1 => ?_⟩
   rw [integral_div, hE]
@@ -604,7 +604,7 @@ theorem linear_q (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) :
   refine ⟨fun S => ⟨?_, ?_⟩, ?_⟩
   · field_simp
   · rw [(counts P S).1]; push_cast; ring
-  · have h := Population.variance_natCast p (hasLaw_y (p := p) P).1
+  · have h := (hasLaw_y (p := p) P).1.variance_binomial
     have h1 : (fun S => (P.y S : ℝ) / (2 * p)) = fun S => (P.y S : ℝ) * (1 / (2 * p)) := by
       ext S; field_simp
     rw [h1, variance_mul_const, h]

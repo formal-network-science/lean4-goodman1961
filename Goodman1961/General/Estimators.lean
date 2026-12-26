@@ -97,7 +97,7 @@ theorem hasLaw_x (s : ℕ) :
         P.numRelationships s (s + k) * (1 - (1 - (p : ℝ)) ^ (s + k)) := by
   refine ⟨⟨tailProb (s + k) 1 p, tailProb_mem _ _ _⟩, tailProb_one _ _, ?_, ?_⟩
   · exact P.hasLaw_observedAtLeast p le_rfl (.inl le_rfl)
-  · rw [Population.integral_natCast p (P.hasLaw_observedAtLeast p le_rfl (.inl le_rfl)),
+  · rw [(P.hasLaw_observedAtLeast p le_rfl (.inl le_rfl)).integral_binomial,
       ← tailProb_one]
 
 /-- **Section 4** (`s4:unbiased`). The estimator `x_{sk} / (1 - (1 - p) ^ (s + k))` of `M_{sk}` is
@@ -119,7 +119,7 @@ theorem variance_Mhat (hp : (0 : ℝ) < p) (hs : 1 ≤ s) :
   obtain ⟨r, hr, hlaw, -⟩ := hasLaw_x (p := p) P s
   have h0 : 0 < 1 - (1 - (p : ℝ)) ^ (s + k) := by
     rw [← tailProb_one]; exact tailProb_pos hp (by omega)
-  have h := Population.variance_natCast p hlaw
+  have h := hlaw.variance_binomial
   simp_rw [div_eq_mul_inv _ (1 - (1 - (p : ℝ)) ^ (s + k))]
   rw [variance_mul_const, h, hr]
   field_simp
@@ -374,7 +374,7 @@ theorem known_size (hp : (0 : ℝ) < p) (hs : 1 ≤ s) :
   have hg : ((s + k : ℕ) : ℝ) ≠ 0 := by positivity
   have hEz : ∫ S, (P.sampledOutside s (s + k) S : ℝ) / p ∂setBer(Set.univ, p) =
       P.numOutside s (s + k) := by
-    rw [integral_div, Population.integral_natCast p hz, mul_div_cancel_right₀ _ hp.ne']
+    rw [integral_div, hz.integral_binomial, mul_div_cancel_right₀ _ hp.ne']
   refine ⟨hN, hz, hEz, ?_, ?_, ?_⟩
   · rw [integral_div, integral_sub (integrable_const _) (integrable_of_finite' _), hEz,
       integral_const,
@@ -384,7 +384,7 @@ theorem known_size (hp : (0 : ℝ) < p) (hs : 1 ≤ s) :
           (1 / (p * (s + k : ℕ))) * (P.sampledOutside s (s + k) S : ℝ) := by
       ext S; field_simp
     rw [h1, variance_const_sub (Measurable.of_discrete.aestronglyMeasurable), variance_const_mul,
-      Population.variance_natCast p hz]
+      hz.variance_binomial]
     field_simp
   · have hi := (P.indepFun_observed_sampledOutside (s := s) (g := s + k) (t := s) (d := 1) p le_rfl
       (.inl le_rfl)).comp

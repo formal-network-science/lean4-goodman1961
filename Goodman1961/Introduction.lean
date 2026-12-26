@@ -25,17 +25,10 @@ probability `p`, and the events that the different individuals are in the sample
 theorem binomial_sampling :
     (∀ i : V, setBer((Set.univ : Set V), p).real {S | i ∈ S} = p) ∧
       iIndepSet (fun i : V => {S : Set V | i ∈ S}) setBer(Set.univ, p) := by
-  refine ⟨fun i => setBernoulli_real_mem i p, ?_⟩
-  classical
-  rw [iIndepSet_iff_meas_biInter fun _ => .of_discrete]
-  intro s
-  have h := (iIndepFun_inter_fiber (fun i : V => i) p).measure_inter_preimage_eq_mul s
-    (sets := fun i => {T : Set V | i ∈ T}) fun _ _ => .of_discrete
-  have h1 (i : V) : (fun S : Set V => S ∩ (fun i : V => i) ⁻¹' {i}) ⁻¹' {T : Set V | i ∈ T} =
-      {S : Set V | i ∈ S} := by
-    ext S; simp
-  simp_rw [h1] at h
-  exact h
+  refine ⟨fun i => setBernoulli_real_mem i p, iIndepSet_of_determinedBy (S := fun i => {i})
+    (fun i S T h hi => ?_) (fun i j hij => by simpa [Function.onFun] using hij)
+    (fun _ => .of_discrete) p⟩
+  exact (h ▸ ⟨hi, rfl⟩ : i ∈ T ∩ {i}).1
 
 omit [DecidableEq V] in
 private lemma hasLaw_ncard : HasLaw (fun S : Set V => S.ncard) Bin(Fintype.card V, p)
@@ -51,8 +44,8 @@ theorem integral_variance_ratio [Nonempty V] :
       Var[fun S : Set V => (S.ncard : ℝ) / Fintype.card V; setBer(Set.univ, p)] =
         p * (1 - p) / Fintype.card V := by
   have hN : (Fintype.card V : ℝ) ≠ 0 := by simp
-  have h1 := Population.integral_natCast p (hasLaw_ncard (V := V) (p := p))
-  have h2 := Population.variance_natCast p (hasLaw_ncard (V := V) (p := p))
+  have h1 := (hasLaw_ncard (V := V) (p := p)).integral_binomial
+  have h2 := (hasLaw_ncard (V := V) (p := p)).variance_binomial
   refine ⟨by rw [integral_div, h1]; field_simp, ?_⟩
   simp_rw [div_eq_mul_inv]
   rw [variance_mul_const, h2]

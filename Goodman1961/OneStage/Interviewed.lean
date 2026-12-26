@@ -296,7 +296,7 @@ theorem no_stage_estimator {f : I} (hf : (0 : ℝ) < f) :
     (Or.inr le_rfl)
   have h1 : (fun S => P.observed 1 2 0 S 2) = P.observedAtLeast 1 (1 + 1) 0 2 :=
     funext fun S => (observedAtLeast_no_stage P S).symm
-  have hE := Population.integral_natCast f hlaw
+  have hE := hlaw.integral_binomial
   have h2 := P.integral_estimator (s := 1) (g := 1 + 1) (t := 0) (d := 2) f hf (by norm_num) le_rfl
     (Or.inr le_rfl)
   have h3 := P.variance_estimator (s := 1) (g := 1 + 1) (t := 0) (d := 2) f hf (by norm_num) le_rfl

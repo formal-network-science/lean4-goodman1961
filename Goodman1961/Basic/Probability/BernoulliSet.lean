@@ -1,5 +1,7 @@
 module
 
+public import NetworkScience.ForMathlib.Probability.Binomial
+public import NetworkScience.ForMathlib.Probability.SetBernoulli
 public import Mathlib.Probability.Distributions.Binomial
 public import Mathlib.Probability.Moments.Covariance
 public import Mathlib.Probability.Independence.InfinitePi
@@ -13,11 +15,13 @@ For a finite type `V`, the law `setBer(univ, p)` of the random subset of `V` tha
 element independently with probability `p`:
 
 * its integrals are finite sums (`integral_setBernoulli_univ`);
-* its traces on the blocks of a partition, or on pairwise disjoint sets, are independent, and its
-  trace on `B` has the law `setBer(B, p)`;
+* the number of its elements in `B` has the law `Bin(#B, p)` (`hasLaw_ncard_inter`);
 * the set of the indices of independent events of probability `r` has the law `setBer(univ, r)`, so
-  the number of those that occur has the law `Bin(n, r)`;
-* the variance of a binomial variable.
+  the number of those that occur has the law `Bin(n, r)` (`hasLaw_ncard_of_iIndepFun`);
+* covariances of functions of the random set.
+
+The law of its trace on a set and the independence of its traces on pairwise disjoint sets hold for
+any type `V` (`NetworkScience.ForMathlib.Probability.SetBernoulli`).
 -/
 
 @[expose] public section
@@ -53,34 +57,6 @@ lemma integral_setBernoulli_univ [Fintype V] (p : I) (f : Set V → ℝ) :
   rw [setBernoulli_real_singleton p (subset_univ _) finite_univ, ncard_sdiff (subset_univ _),
     ncard_univ, Nat.card_eq_fintype_card, ncard_eq_toFinset_card', coe_toFinset, smul_eq_mul]
 
-/-- The trace on `B` of a Bernoulli random set is a Bernoulli random subset of `B`. -/
-lemma hasLaw_inter_setBernoulli (B : Set V) (p : I) :
-    HasLaw (fun S : Set V => S ∩ B) setBer(B, p) setBer(univ, p) where
-  aemeasurable := by
-    refine (measurable_set_iff.2 fun i => ?_).aemeasurable
-    simp only [mem_inter_iff]
-    exact (measurable_set_mem i).and measurable_const
-  map_eq := by
-    have hm : Measurable fun S : Set V => S ∩ B := by
-      refine measurable_set_iff.2 fun i => ?_
-      simp only [mem_inter_iff]
-      exact (measurable_set_mem i).and measurable_const
-    have hs : Measurable fun q : V → Prop => {i | q i} :=
-      measurable_set_iff.2 fun i => measurable_pi_apply i
-    rw [setBernoulli_eq_map, setBernoulli_eq_map, Measure.map_map hm hs]
-    have : (fun S : Set V => S ∩ B) ∘ (fun q : V → Prop => {i | q i}) =
-        (fun q : V → Prop => {i | q i}) ∘ fun q i => q i ∧ i ∈ B := by
-      ext q i; simp
-    rw [this, ← Measure.map_map hs (by fun_prop)]
-    congr 1
-    rw [Measure.infinitePi_map_pi (f := fun i (a : Prop) => a ∧ i ∈ B) _ (fun i => by fun_prop)]
-    congr 1
-    ext1 i
-    rw [bernoulliMeasure_def, bernoulliMeasure_def, Measure.map_add _ _ (by fun_prop),
-      Measure.map_smul _ (by fun_prop), Measure.map_smul _ (by fun_prop),
-      Measure.map_dirac' (by fun_prop), Measure.map_dirac' (by fun_prop)]
-    simp
-
 /-- The number of elements of `B` in a Bernoulli random set is binomial. -/
 lemma hasLaw_ncard_inter [Finite V] (B : Finset V) (p : I) :
     HasLaw (fun S : Set V => ((B : Set V) ∩ S).ncard) Bin(#B, p) setBer(univ, p) := by
@@ -92,100 +68,6 @@ lemma hasLaw_ncard_inter [Finite V] (B : Finset V) (p : I) :
   have := h.comp (hasLaw_inter_setBernoulli (B : Set V) p)
   refine this.congr (.of_forall fun S => ?_)
   simp [inter_comm]
-
-/-- The traces of a Bernoulli random set on the blocks of a partition are independent. -/
-lemma iIndepFun_inter_fiber [Finite V] {ι : Type*} [Fintype ι] (l : V → ι) (p : I) :
-    iIndepFun (fun i (S : Set V) => S ∩ l ⁻¹' {i}) setBer(univ, p) := by
-  classical
-  have := Fintype.ofFinite V
-  rw [iIndepFun_iff_hasLaw_pi_pi fun i => hasLaw_inter_setBernoulli (l ⁻¹' {i}) p]
-  refine ⟨Measurable.of_discrete.aemeasurable, ?_⟩
-  refine Measure.ext_of_measureReal_singleton fun T => ?_
-  rw [map_measureReal_apply .of_discrete (measurableSet_singleton _),
-    measureReal_def (Measure.pi _),
-    Measure.pi_singleton, ENNReal.toReal_prod]
-  simp_rw [← measureReal_def]
-  by_cases hT : ∀ i, T i ⊆ l ⁻¹' {i}
-  · have hpre : (fun S : Set V => fun i => S ∩ l ⁻¹' {i}) ⁻¹' {T} = {⋃ i, T i} := by
-      ext S
-      simp only [mem_preimage, mem_singleton_iff, funext_iff]
-      constructor
-      · intro h
-        ext v
-        simp only [mem_iUnion, ← h, mem_inter_iff, mem_preimage, mem_singleton_iff]
-        simp
-      · rintro rfl i
-        ext v
-        simp only [mem_inter_iff, mem_iUnion, mem_preimage, mem_singleton_iff]
-        constructor
-        · rintro ⟨⟨j, hj⟩, hv⟩
-          have := hT j hj
-          simp only [mem_preimage, mem_singleton_iff] at this
-          rwa [← hv, this]
-        · exact fun h => ⟨⟨i, h⟩, hT i h⟩
-    rw [hpre, setBernoulli_real_singleton p (subset_univ _) finite_univ]
-    have h1 (i : ι) := setBernoulli_real_singleton p (hT i) (toFinite _)
-    simp_rw [h1, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum]
-    have hd : Pairwise (Function.onFun Disjoint T) := fun i j hij =>
-      disjoint_of_subset (hT i) (hT j) (Disjoint.preimage _ (by simpa using hij))
-    have hd' : Pairwise (Function.onFun Disjoint fun i => l ⁻¹' {i} \ T i) := fun i j hij =>
-      disjoint_of_subset sdiff_subset sdiff_subset (Disjoint.preimage _ (by simpa using hij))
-    have e1 : (⋃ i, T i).ncard = ∑ i, (T i).ncard := by
-      rw [ncard_iUnion_of_finite (fun i => toFinite _) hd, finsum_eq_sum_of_fintype]
-    have e2 : univ \ (⋃ i, T i) = ⋃ i, l ⁻¹' {i} \ T i := by
-      ext v
-      simp only [mem_sdiff, mem_univ, true_and, mem_iUnion, not_exists, mem_preimage,
-        mem_singleton_iff]
-      constructor
-      · exact fun h => ⟨l v, rfl, h _⟩
-      · rintro ⟨i, hi, hv⟩ j hj
-        have := hT j hj
-        simp only [mem_preimage, mem_singleton_iff] at this
-        exact hv (by rwa [← hi, this])
-    rw [e1, e2, ncard_iUnion_of_finite (fun i => toFinite _) hd', finsum_eq_sum_of_fintype]
-  · push Not at hT
-    obtain ⟨i, hi⟩ := hT
-    rw [Finset.prod_eq_zero (Finset.mem_univ i)]
-    · have : (fun S : Set V => fun i => S ∩ l ⁻¹' {i}) ⁻¹' {T} = ∅ := by
-        ext S
-        simp only [mem_preimage, mem_singleton_iff, mem_empty_iff_false, iff_false]
-        rintro rfl
-        exact hi inter_subset_right
-      rw [this, measureReal_empty]
-    · rw [measureReal_def, setBernoulli_singleton_of_not_subset p hi, ENNReal.toReal_zero]
-
-/-- Functions of the traces of a Bernoulli random set on pairwise disjoint sets `B i`, and of its
-trace on the rest, are independent. -/
-lemma iIndepFun_inter_option [Finite V] {ι : Type*} [Fintype ι] {B : ι → Set V}
-    (hB : Pairwise (Function.onFun Disjoint B)) (p : I) :
-    iIndepFun (fun (i : Option ι) (S : Set V) => S ∩ i.elim (⋃ j, B j)ᶜ B) setBer(univ, p) := by
-  classical
-  let l : V → Option ι := fun v => if h : ∃ i, v ∈ B i then some h.choose else none
-  have hl : ∀ i : Option ι, l ⁻¹' {i} = i.elim (⋃ j, B j)ᶜ B := by
-    rintro (_ | i)
-    · ext v
-      by_cases h : ∃ i, v ∈ B i <;> simp [l, h]; simpa using h
-    · ext v
-      by_cases h : ∃ i, v ∈ B i
-      · simp only [mem_preimage, l, h, dite_true, mem_singleton_iff, Option.some.injEq,
-          Option.elim_some]
-        constructor
-        · intro e; rw [← e]; exact h.choose_spec
-        · intro hv
-          by_contra hne
-          exact (hB hne).le_bot ⟨h.choose_spec, hv⟩
-      · simp only [mem_preimage, l, h, dite_false, mem_singleton_iff, reduceCtorEq,
-          Option.elim_some, false_iff]
-        exact fun hv => h ⟨i, hv⟩
-  have := iIndepFun_inter_fiber l p
-  simpa only [hl] using this
-
-/-- The traces of a Bernoulli random set on pairwise disjoint sets are independent. -/
-lemma iIndepFun_inter [Finite V] {ι : Type*} [Finite ι] {B : ι → Set V}
-    (hB : Pairwise (Function.onFun Disjoint B)) (p : I) :
-    iIndepFun (fun i (S : Set V) => S ∩ B i) setBer(univ, p) := by
-  have := Fintype.ofFinite ι
-  exact (iIndepFun_inter_option hB p).precomp (Option.some_injective ι)
 
 /-- The random set of the indices of independent events of probability `r` that occur is a Bernoulli
 random set of parameter `r`. -/
@@ -224,19 +106,6 @@ lemma hasLaw_ncard_of_iIndepFun {Ω ι : Type*} [MeasurableSpace Ω] {P : Measur
   simp only [Finset.coe_univ, univ_inter, Finset.card_univ] at h
   exact h.comp (hasLaw_setOf_of_iIndepFun hE hm hr)
 
-/-- Each element is in a Bernoulli random set with probability `p`. -/
-lemma setBernoulli_real_mem [Finite V] (i : V) (p : I) :
-    setBer(univ, p).real {S : Set V | i ∈ S} = p := by
-  classical
-  have h := hasLaw_ncard_inter ({i} : Finset V) p
-  have h1 := h.measureReal_eq (p := fun m => m = 1) (measurableSet_singleton 1)
-  have h2 : {S : Set V | ((({i} : Finset V) : Set V) ∩ S).ncard = 1} = {S | i ∈ S} := by
-    ext S
-    by_cases hi : i ∈ S <;> simp [hi]
-  rw [h2] at h1
-  rw [h1]
-  simp
-
 section Indicators
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] {A B : Set Ω}
@@ -264,34 +133,6 @@ lemma variance_indicator_one (hA : MeasurableSet A) :
 
 end Indicators
 
-/-- The variance of a binomial variable. -/
-lemma variance_of_hasLaw_binomial {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
-    {n : ℕ}
-    (hX : HasLaw X Bin(ℝ, n, p) P) : Var[X; P] = n * p * (1 - p) := by
-  classical
-  have hY : HasLaw (fun S : Set (Fin n) => ((S.ncard : ℕ) : ℝ)) Bin(ℝ, n, p)
-      setBer((univ : Set (Fin n)), p) := by
-    have h := hasLaw_ncard_inter (Finset.univ : Finset (Fin n)) p
-    simp only [Finset.coe_univ, univ_inter, Finset.card_univ, Fintype.card_fin] at h
-    exact (hasLaw_map (X := (Nat.cast : ℕ → ℝ)) (P := Bin(n, p)) (by fun_prop)).comp h
-  rw [hX.variance_eq, ← hY.variance_eq]
-  have hsum : (fun S : Set (Fin n) => ((S.ncard : ℕ) : ℝ)) =
-      ∑ i, {S : Set (Fin n) | i ∈ S}.indicator 1 := by
-    ext S
-    simp [Finset.sum_apply, ncard_eq_toFinset_card', indicator_apply, Set.toFinset]
-  have hind : iIndepFun (fun i (S : Set (Fin n)) => S ∩ {i}) setBer(univ, p) :=
-    iIndepFun_inter (fun i j hij => by simpa [Function.onFun] using hij) p
-  rw [hsum, IndepFun.variance_sum (fun i _ => memLp_two_of_finite _)]
-  · simp_rw [variance_indicator_one (MeasurableSet.of_discrete), setBernoulli_real_mem]
-    simp [mul_assoc]
-  · intro i _ j _ hij
-    have h := (hind.indepFun hij).comp (φ := {S | i ∈ S}.indicator (1 : Set (Fin n) → ℝ))
-      (ψ := {S | j ∈ S}.indicator (1 : Set (Fin n) → ℝ)) .of_discrete .of_discrete
-    have e (l : Fin n) : {S | l ∈ S}.indicator (1 : Set (Fin n) → ℝ) ∘ (fun S => S ∩ {l}) =
-        {S | l ∈ S}.indicator 1 := by
-      ext S; simp [indicator_apply]
-    rwa [e, e] at h
-
 /-- The expectation of a product of functions of the numbers of elements of pairwise disjoint sets
 in a Bernoulli random set. -/
 lemma integral_prod_ncard_inter [Fintype V] {ι : Type*} [Fintype ι] {B : ι → Finset V}
@@ -300,7 +141,8 @@ lemma integral_prod_ncard_inter [Fintype V] {ι : Type*} [Fintype ι] {B : ι �
       ∏ i, ∫ x, f i x ∂Bin(#(B i), p) := by
   have hB' : Pairwise (Function.onFun Disjoint fun i => (B i : Set V)) := fun i j hij =>
     Finset.disjoint_coe.2 (hB hij)
-  have h := (iIndepFun_inter hB' p).integral_fun_prod_comp (f := fun i T => f i T.ncard)
+  have h := (iIndepFun_inter_setBernoulli hB' p).integral_fun_prod_comp
+    (f := fun i T => f i T.ncard)
     (fun _ => Measurable.of_discrete.aemeasurable)
     (fun _ => Measurable.of_discrete.aestronglyMeasurable)
   simp_rw [Set.inter_comm _ (B _ : Set V)] at h
@@ -326,8 +168,8 @@ lemma covariance_sum_of_trace [Fintype V] {ι : Type*} {R : Finset ι} {B : ι �
     fun i _ => memLp_two_of_finite _]
   refine Finset.sum_congr rfl fun i hi => ?_
   refine Finset.sum_eq_single_of_mem i hi fun j hj hji => ?_
-  have h := (iIndepFun_inter (B := fun l : R => B l.1) (fun l m hlm => hB l.1 l.2 m.1 m.2
-    fun e => hlm (Subtype.ext e)) p).indepFun (i := ⟨i, hi⟩) (j := ⟨j, hj⟩)
+  have h := (iIndepFun_inter_setBernoulli (S := fun l : R => B l.1) (fun l m hlm =>
+    hB l.1 l.2 m.1 m.2 fun e => hlm (Subtype.ext e)) p).indepFun (i := ⟨i, hi⟩) (j := ⟨j, hj⟩)
     fun e => hji (congrArg Subtype.val e).symm
   have h' := h.comp (φ := f i) (ψ := g j) .of_discrete .of_discrete
   have e1 : f i ∘ (fun S => S ∩ B i) = f i := funext (hf i hi)

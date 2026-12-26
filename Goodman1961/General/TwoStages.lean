@@ -91,7 +91,7 @@ private lemma hasLaw_observedWithNamers
     Finset.disjoint_coe.2 (disjoint_namers A.2 B.2 fun h => hAB (Subtype.ext h))
   have hE : iIndepFun (fun (A : P.relationships 1 2) (S : Set V) =>
       1 ≤ (S ∩ (namers P A.1 : Set V)).ncard) setBer(Set.univ, p) :=
-    (iIndepFun_inter hB p).comp (fun _ T => 1 ≤ T.ncard) fun _ => .of_discrete
+    (iIndepFun_inter_setBernoulli hB p).comp (fun _ T => 1 ≤ T.ncard) fun _ => .of_discrete
   have hlaw := hasLaw_ncard_of_iIndepFun hE (fun _ => .of_discrete)
     (r := ⟨tailProb 4 1 p, tailProb_mem 4 1 p⟩) fun A => by
       have h1 := (hasLaw_ncard_inter (namers P A.1) p).measureReal_eq (p := fun j => 1 ≤ j)
@@ -135,7 +135,7 @@ theorem two_stage_improvement (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1)
       setBer(Set.univ, p)] =
       P.numRelationships 1 2 * (1 - (p : ℝ)) ^ 4 / (1 - (1 - (p : ℝ)) ^ 4) := by
     simp_rw [div_eq_mul_inv]
-    rw [variance_mul_const, Population.variance_natCast p hlaw]
+    rw [variance_mul_const, hlaw.variance_binomial]
     simp only [tailProb_one]
     field_simp
     ring
@@ -153,7 +153,7 @@ theorem two_stage_improvement (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1)
     refine and_congr_left fun hA => and_congr_right fun _ => ⟨?_, ?_⟩
     · exact Population.isRelationship_congr fun j hj => hd j (hA.1 hj)
     · exact Population.isRelationship_congr fun j hj => (hd j (hA.1 hj)).symm
-  · rw [integral_div, Population.integral_natCast p hlaw]
+  · rw [integral_div, hlaw.integral_binomial]
     simp only [tailProb_one]
     exact mul_div_cancel_right₀ _ h4'
   · have hv := P.variance_estimator (s := 1) (g := 2) (t := 1) (d := 1) p hp0 le_rfl (by norm_num)

@@ -119,7 +119,7 @@ theorem hasLaw_z₁₁ (hp : (0 : ℝ) < p) :
     ∫ S, Mtilde p P S ∂setBer(Set.univ, p) = (P.numRelationships 1 2 : ℝ) ∧
     Var[Mtilde p P; setBer(Set.univ, p)] = P.numOutside 1 2 * (1 - p) / (4 * p) := by
   have hz := P.hasLaw_sampledOutside (s := 1) (g := 2) p
-  have hE := Population.integral_natCast p hz
+  have hE := hz.integral_binomial
   have hEz : ∫ S, (P.sampledOutside 1 2 S : ℝ) / p ∂setBer(Set.univ, p) = P.numOutside 1 2 := by
     rw [integral_div, hE, mul_div_cancel_right₀ _ hp.ne']
   have hN : (Fintype.card V : ℝ) = 2 * P.numRelationships 1 2 + P.numOutside 1 2 := by
@@ -134,7 +134,7 @@ theorem hasLaw_z₁₁ (hp : (0 : ℝ) < p) :
         (Fintype.card V : ℝ) / 2 - 1 / (2 * p) * (P.sampledOutside 1 2 S : ℝ) := by
       ext S; simp only [Mtilde]; field_simp
     rw [h1, variance_const_sub Measurable.of_discrete.aestronglyMeasurable, variance_const_mul,
-      Population.variance_natCast p hz]
+      hz.variance_binomial]
     field_simp
     ring
 

@@ -449,8 +449,9 @@ inequality and the conditional variance, from which the results of Section 2 are
 
 - The theorem of Plesník and Znám and of Bridges and Toueg would complete [`not_exists_relationship_two_two`](../../Goodman1961/General/OtherSizes.lean#L162).
 - [`Goodman1961/Basic/`](../../Goodman1961/Basic) holds what could go to Mathlib, one file per topic (its README lists them):
-  - the random subset of a finite type, with the independence of its traces on disjoint sets, extends Mathlib's
-    `setBer`;
+  - the random subset of a finite type (Mathlib's `setBer`): its integrals, the number of independent events that
+    occur, and covariances. The independence of its traces on disjoint sets, for any type, is in the library
+    NetworkScience ([`ProbabilityTheory.iIndepFun_inter_setBernoulli`](https://github.com/formal-network-science/lean4-netsci/blob/78578cc6543a9511477437727cc330846bf55712/NetworkScience/ForMathlib/Probability/SetBernoulli.lean#L155));
   - the completeness of the binomial family with an unknown number of trials;
   - the Efron–Stein inequality for bounded differences.
 - [`Goodman1961/External/Blackwell1947/`](../../Goodman1961/External/Blackwell1947) states the theorem of Rao and Blackwell with a Markov kernel as the conditional
