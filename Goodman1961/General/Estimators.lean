@@ -287,6 +287,37 @@ theorem variance_varhat_le (hp : (0 : ℝ) < p) (hs : 1 ≤ s) (hk : 1 ≤ k)
   calc _ ≤ c ^ 2 * (c⁻¹ ^ 2 * _) := by gcongr
     _ = _ := by rw [← mul_assoc, ← mul_pow, mul_inv_cancel₀ hc0, one_pow, one_mul]
 
+/-- **Section 4** (`s4:var-mvu-false`). The exceptions of `variance_varhat_le` are necessary. For each
+exceptional `T` there is an estimator of the variance of `M̂_{sk}` that is unbiased for every
+population and has a smaller variance than the paper's at every population with one relationship and
+`T` other individuals. It is a constant multiple of the estimator of `exists_variance_lt_Mhat`. -/
+theorem exists_variance_lt_varhat (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) (hs : 1 ≤ s) (hk : 1 ≤ k)
+    {T : ℕ} (hT : Population.Exceptional s k T) :
+    ∃ f : (Finset.Icc 1 (s + k) → ℕ) × ℕ → ℝ,
+      (∀ (N : ℕ) (Q : Population (Fin N) k),
+        ∫ S, f (Q.simplified s (s + k) s 1 S) ∂setBer(Set.univ, p) =
+          Var[fun S => (Q.observedAtLeast s (s + k) s 1 S : ℝ) / (1 - (1 - (p : ℝ)) ^ (s + k));
+            setBer(Set.univ, p)]) ∧
+      ∀ (N : ℕ) (Q : Population (Fin N) k),
+        Q.numRelationships s (s + k) = 1 → Q.numOutside s (s + k) = T →
+        Var[fun S => f (Q.simplified s (s + k) s 1 S); setBer(Set.univ, p)] <
+          Var[fun S => (Q.observedAtLeast s (s + k) s 1 S : ℝ) / (1 - (1 - (p : ℝ)) ^ (s + k)) *
+            (1 - (p : ℝ)) ^ (s + k) / (1 - (1 - (p : ℝ)) ^ (s + k)); setBer(Set.univ, p)] := by
+  obtain ⟨f, hf, hvar⟩ := exists_variance_lt_Mhat hp0 hp1 hs hk hT
+  set c : ℝ := (1 - (p : ℝ)) ^ (s + k) / (1 - (1 - (p : ℝ)) ^ (s + k)) with hc
+  have hq := pow_pos (sub_pos.2 hp1) (s + k)
+  have hq1 : 0 < 1 - (1 - (p : ℝ)) ^ (s + k) := by
+    rw [← tailProb_one]; exact tailProb_pos hp0 (by omega)
+  have hc0 : 0 < c := div_pos hq hq1
+  refine ⟨fun y => c * f y, fun N Q => ?_, fun N Q hM hQT => ?_⟩
+  · rw [integral_const_mul, hf, variance_Mhat Q hp0 hs, mul_div_assoc, ← hc, mul_comm]
+  · have h2 : (fun S => (Q.observedAtLeast s (s + k) s 1 S : ℝ) / (1 - (1 - (p : ℝ)) ^ (s + k)) *
+        (1 - (p : ℝ)) ^ (s + k) / (1 - (1 - (p : ℝ)) ^ (s + k))) =
+        fun S => c * ((Q.observedAtLeast s (s + k) s 1 S : ℝ) / (1 - (1 - (p : ℝ)) ^ (s + k))) := by
+      ext S; rw [hc]; ring
+    rw [h2, variance_const_mul, variance_const_mul]
+    exact mul_lt_mul_of_pos_left (hvar N Q hM hQT) (by positivity)
+
 /-- The estimator based on the numbers `w_j`, `d ≤ j ≤ g`, only: `x / π` has minimum variance among
 the unbiased estimators based on them, at every population, where `π` is the probability that `d` or
 more of `g = s + k` individuals are in the sample. Without `z`, the equation for `M = 0` holds for

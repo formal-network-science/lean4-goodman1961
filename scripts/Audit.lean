@@ -217,6 +217,7 @@ meta def paperResults : List (String × Name) :=
    ("s4:mvu-false", ``Goodman1961.exists_variance_lt_Mhat),
    ("s4:mvu-nonempty", ``Goodman1961.exists_variance_lt_Mhat_of_nonempty),
    ("s4:var-mvu", ``Goodman1961.variance_varhat_le),
+   ("s4:var-mvu-false", ``Goodman1961.exists_variance_lt_varhat),
    ("s4:N-known", ``Goodman1961.known_size),
    ("s4:N-known-mvu", ``Goodman1961.known_size_not_minimum),
    ("s4:interview", ``Goodman1961.integral_interviewed),
