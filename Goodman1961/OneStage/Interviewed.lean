@@ -9,7 +9,7 @@ public import Goodman1961.General.Comparison
 Theorem 2: in a one stage one name sample the expected number of individuals interviewed is at most
 `N p (2 - p)`, and this bound is attained. A one stage sample is then compared with a sample without
 stages (`s = 0`) whose expected size is the maximum expected number interviewed in the first:
-the variance of the estimator of `M₁₁` is more than twice as large for the second.
+the variance of the estimator of `M₁₁` is at least twice as large for the second.
 -/
 
 @[expose] public section
@@ -20,6 +20,24 @@ open scoped Finset
 namespace Goodman1961
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {p : I} (P : Population V 1)
+
+/-- An individual is in the first stage when he is not in the initial sample and is named by one of its
+individuals: this has the probability `q (1 - q ^ i)`, where `i` is the number of the individuals who
+name him. -/
+private lemma measureReal_mem_stage_one (j : V) :
+    setBer(Set.univ, p).real {S : Set V | j ∈ P.stage S 1} =
+      (1 - p) * (1 - (1 - (p : ℝ)) ^ P.influence 1 j) := by
+  have h : {S : Set V | j ∈ P.stage S 1} =
+      {S : Set V | j ∈ P.interviewed S 1} \ {S : Set V | j ∈ S} := by
+    ext S
+    simp only [Set.mem_ofPred_eq, Set.mem_sdiff, P.interviewed_succ, Population.interviewed_zero,
+      Set.mem_union, P.stage_succ]
+    tauto
+  have hsub : {S : Set V | j ∈ S} ⊆ {S : Set V | j ∈ P.interviewed S 1} := fun S hS => by
+    simp only [Set.mem_ofPred_eq, P.interviewed_succ, Population.interviewed_zero]
+    exact Or.inl hS
+  rw [h, measureReal_sdiff hsub .of_discrete, measureReal_mem_interviewed, setBernoulli_real_mem]
+  ring
 
 /-- **Section 2** (`s2:interview`). The expected number of individuals interviewed in a one stage one name
 sample is the sum of the expected numbers of individuals in the random sample and in the first stage, in
@@ -39,7 +57,34 @@ theorem one_stage_integral_interviewed :
       ∫ S, ((P.interviewed S 1).ncard : ℝ) ∂setBer(Set.univ, p) =
         Fintype.card V * (1 - (1 - p) * ∑ i ∈ Finset.range (Fintype.card V),
           (1 - (p : ℝ)) ^ i * P.influenceProportion 1 i) := by
-  sorry
+  have hn : ∫ S, (S.ncard : ℝ) ∂setBer((Set.univ : Set V), p) = Fintype.card V * p :=
+    (integral_sample_size P).2.1
+  have hstage : ∫ S, ((P.stage S 1).ncard : ℝ) ∂setBer(Set.univ, p) =
+      Fintype.card V * (1 - p) * ∑ i ∈ Finset.range (Fintype.card V),
+        (1 - (1 - (p : ℝ)) ^ i) * P.influenceProportion 1 i := by
+    have h : ∀ S : Set V, ((P.stage S 1).ncard : ℝ) =
+        ∑ j, {S : Set V | j ∈ P.stage S 1}.indicator 1 S := by
+      intro S
+      classical
+      rw [Set.ncard_eq_toFinset_card']
+      simp [Set.indicator_apply, Set.toFinset]
+    simp_rw [h]
+    rw [integral_finsetSum _ fun j _ => integrable_of_finite' _]
+    simp_rw [integral_indicator_one (MeasurableSet.of_discrete (α := Set V)),
+      measureReal_mem_stage_one]
+    rw [← Finset.mul_sum, sum_comp_influence P 1 fun i => 1 - (1 - (p : ℝ)) ^ i]
+    ring
+  obtain ⟨h1, h2⟩ := integral_interviewed (p := p) P 1
+  refine ⟨?_, hn, hstage, h1, h2.trans ?_⟩
+  · rw [← integral_add (integrable_of_finite' _) (integrable_of_finite' _)]
+    congr 1; ext S
+    rw [P.interviewed_succ, Population.interviewed_zero, Set.ncard_union_eq _ S.toFinite
+      (Set.toFinite _)]
+    · push_cast; rfl
+    · rw [P.stage_succ]
+      exact Set.disjoint_left.2 fun j hj hj' => hj'.1 hj
+  · rw [Finset.mul_sum]
+    simp_rw [pow_succ', mul_assoc]
 
 /-- **Section 2** (`s2:sum-b`). `b₁₁(i)` is the proportion of the individuals who are named by `i` different
 individuals; these proportions sum to one, and their mean is one. -/
@@ -47,14 +92,40 @@ theorem one_stage_influenceProportion [Nonempty V] :
     (∀ i : V, P.influence 1 i = #(Finset.univ.filter fun j => i ∈ P.names j)) ∧
       ∑ i ∈ Finset.range (Fintype.card V), P.influenceProportion 1 i = 1 ∧
       ∑ i ∈ Finset.range (Fintype.card V), i * P.influenceProportion 1 i = 1 := by
-  sorry
+  have h1 (i : V) : P.influence 1 i = #(Finset.univ.filter fun j => i ∈ P.names j) := by
+    rw [Population.influence]
+    congr 1; ext j
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, P.within_succ, P.within_zero,
+      Finset.mem_union, Finset.mem_singleton, zero_add, P.step_one]
+    constructor
+    · rintro ⟨hj, h | h⟩
+      · exact absurd h.symm hj
+      · exact h
+    · intro h
+      exact ⟨fun hj => P.notMem_names i (hj ▸ h), Or.inr h⟩
+  refine ⟨h1, sum_influenceProportion P 1, ?_⟩
+  have hN : (Fintype.card V : ℝ) ≠ 0 := by simp
+  have h2 : ∑ i, P.influence 1 i = Fintype.card V := by
+    simp only [h1, Finset.card_filter]
+    rw [Finset.sum_comm]
+    simp [P.card_names]
+  have h3 := sum_comp_influence P 1 fun i => (i : ℝ)
+  rw [← Nat.cast_sum, h2] at h3
+  exact mul_left_cancel₀ hN (h3.symm.trans (mul_one _).symm)
+
+private lemma geomSum_one_one : geomSum 1 1 = 1 := by simp [geomSum]
 
 /-- **Theorem 2** (`thm:2`). For all `N > 1`, the expected number of individuals interviewed is not
 greater than `N p (2 - p) = N (1 - (1 - p) ^ 2)`. -/
 theorem theorem2 {N : ℕ} (P : Population (Fin N) 1) (p : I) :
     ∫ S, ((P.interviewed S 1).ncard : ℝ) ∂setBer(Set.univ, p) ≤ N * p * (2 - p) ∧
       (N : ℝ) * p * (2 - p) = N * (1 - (1 - (p : ℝ)) ^ 2) := by
-  sorry
+  have h : (N : ℝ) * p * (2 - p) = N * (1 - (1 - (p : ℝ)) ^ 2) := by ring
+  refine ⟨?_, h⟩
+  have h1 := integral_interviewed_le (p := p) P 1
+  rw [geomSum_one_one, Fintype.card_fin] at h1
+  rw [h]
+  exact h1
 
 /-- **Section 2** (`s2:attained`). The bound of Theorem 2 is attained when `b₁₁(1) = 1`, which occurs if each
 individual is named by exactly one individual; for each `N > 1` there is such a population. Thus the
@@ -67,13 +138,51 @@ theorem theorem2_attained {N : ℕ} (hN : 1 < N) (p : I) :
     (∃ P : Population (Fin N) 1, ∀ i, #(Finset.univ.filter fun j => i ∈ P.names j) = 1) ∧
     IsGreatest {e : ℝ | ∃ P : Population (Fin N) 1,
         e = ∫ S, ((P.interviewed S 1).ncard : ℝ) ∂setBer(Set.univ, p)} (N * p * (2 - p)) := by
-  sorry
+  have h (p : I) : (N : ℝ) * p * (2 - p) = N * (1 - (1 - (p : ℝ)) ^ (1 + 1)) := by ring
+  have h1 (P : Population (Fin N) 1) (hP : P.influenceProportion 1 1 = 1) :
+      ∫ S, ((P.interviewed S 1).ncard : ℝ) ∂setBer(Set.univ, p) = N * p * (2 - p) := by
+    have h1 := integral_interviewed_eq_of_influenceProportion (p := p) (s := 1) P
+      (by rwa [geomSum_one_one])
+    rwa [geomSum_one_one, Fintype.card_fin, ← h] at h1
+  have h2 (P : Population (Fin N) 1) (hP : ∀ i, #(Finset.univ.filter fun j => i ∈ P.names j) = 1) :
+      P.influenceProportion 1 1 = 1 := by
+    have : NeZero N := ⟨by omega⟩
+    have hN' : (N : ℝ) ≠ 0 := by exact_mod_cast (by omega : N ≠ 0)
+    rw [Population.influenceProportion, Finset.filter_true_of_mem fun i _ => by
+      rw [(one_stage_influenceProportion P).1, hP], Finset.card_univ, Fintype.card_fin, div_self hN']
+  have h3 : ∃ P : Population (Fin N) 1, ∀ i, #(Finset.univ.filter fun j => i ∈ P.names j) = 1 := by
+    obtain ⟨n, rfl⟩ : ∃ n, N = n + 2 := ⟨N - 2, by omega⟩
+    refine ⟨⟨fun i => {i + 1}, fun i => by simp, fun i => by simp⟩, fun i => ?_⟩
+    rw [Finset.card_eq_one]
+    refine ⟨i - 1, ?_⟩
+    ext j
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+    exact ⟨fun h => by rw [h, add_sub_cancel_right], fun h => by rw [h, sub_add_cancel]⟩
+  refine ⟨h1, h2, h3, ?_, ?_⟩
+  · obtain ⟨P, hP⟩ := h3
+    exact ⟨P, (h1 P (h2 P hP)).symm⟩
+  · rintro _ ⟨P, rfl⟩
+    exact (theorem2 P p).1
 
 /-- **Section 2** (`s2:invert`). When the maximum expected number of individuals interviewed is specified as
 `N f`, the appropriate value of `p` is `1 - (1 - f) ^ (1 / 2)`. -/
 theorem one_stage_eq_one_sub_sqrt {p f : ℝ} (hp : p ≤ 1) (hf : f = 1 - (1 - p) ^ 2) :
     p = 1 - √(1 - f) := by
-  sorry
+  rw [hf, sub_sub_cancel, Real.sqrt_sq (by linarith)]
+  ring
+
+private lemma observed_no_stage (S : Set V) : P.observed 1 2 0 S 2 = P.observed 1 2 1 S 2 := by
+  classical
+  rw [P.observed_eq (g := 2) (t := 0) (j := 2) (by norm_num) (Or.inr (by norm_num)),
+    P.observed_eq (by norm_num) (Or.inl le_rfl)]
+
+/-- Individuals `0` and `1` would name each other, and `2` would name `0`. -/
+private def pairAndOther : Population (Fin 3) 1 :=
+  ⟨![{1}, {0}, {0}], by decide, by decide⟩
+
+/-- Individual `0` would name `1`, who would name `2`, who would name `0`. -/
+private def threeCircle : Population (Fin 3) 1 :=
+  ⟨![{1}, {2}, {0}], by decide, by decide⟩
 
 /-- **Section 2** (`s2:zero-data`). In a sample without stages, `w₁₁₂` can be observed, and `w₁₁₁` and `z₁₁`
 cannot: two populations can give the same data and differ in the number of mutual relationships with
@@ -85,7 +194,33 @@ theorem no_stage_data :
       (∀ i ∈ P.interviewed S 0, P.names i = P'.names i) ∧
         P.observed 1 2 1 S 1 ≠ P'.observed 1 2 1 S 1 ∧
         P.sampledOutside 1 2 S ≠ P'.sampledOutside 1 2 S := by
-  sorry
+  classical
+  refine ⟨fun P P' S h => ?_, observed_no_stage, 3, pairAndOther, threeCircle, {0}, ?_, ?_, ?_⟩
+  · exact Population.observed_congr h 2
+  · rintro i (rfl : i = 0)
+    rfl
+  · have h1 : pairAndOther.relationships 1 2 = {{0, 1}} := by decide
+    have h2 : threeCircle.relationships 1 2 = ∅ := by decide
+    rw [Population.observed_eq le_rfl (Or.inl le_rfl), Population.observed_eq le_rfl (Or.inl le_rfl),
+      h1, h2]
+    have h3 : (((({0, 1} : Finset (Fin 3)) : Set (Fin 3)) ∩ {0}).ncard) = 1 := by
+      rw [Set.ncard_eq_one]
+      exact ⟨0, by ext i; simp⟩
+    rw [Finset.filter_singleton, ite_eq_left h3]
+    simp
+  · have h1 : pairAndOther.relationships 1 2 = {{0, 1}} := by decide
+    have h2 : threeCircle.relationships 1 2 = ∅ := by decide
+    have h3 : {i ∈ ({0} : Set (Fin 3)) | ∀ A ∈ ({{0, 1}} : Finset (Finset (Fin 3))), i ∉ A} = ∅ := by
+      ext i; simp; tauto
+    have h4 : {i ∈ ({0} : Set (Fin 3)) | ∀ A ∈ (∅ : Finset (Finset (Fin 3))), i ∉ A} = {0} := by
+      ext i; simp
+    rw [Population.sampledOutside, Population.sampledOutside, h1, h2, h3, h4]
+    simp
+
+private lemma tailProb_two_two (f : I) : tailProb (1 + 1) 2 f = (f : ℝ) ^ 2 := by simp [tailProb]
+
+private lemma observedAtLeast_no_stage (S : Set V) :
+    P.observedAtLeast 1 (1 + 1) 0 2 S = P.observed 1 2 0 S 2 := by simp [Population.observedAtLeast]
 
 /-- **Section 2** (`s2:Mstar`). In a sample without stages with sampling fraction `f`, the number `w₁₁₂` of
 mutual relationships observed has a binomial distribution with expected value `M₁₁ f ^ 2`, and
@@ -97,7 +232,17 @@ theorem no_stage_estimator {f : I} (hf : (0 : ℝ) < f) :
     ∫ S, (P.observed 1 2 0 S 2 : ℝ) / f ^ 2 ∂setBer(Set.univ, f) = (P.numRelationships 1 2 : ℝ) ∧
     Var[fun S => (P.observed 1 2 0 S 2 : ℝ) / f ^ 2; setBer(Set.univ, f)] =
       P.numRelationships 1 2 * (1 - f ^ 2) / f ^ 2 := by
-  sorry
+  have hlaw := P.hasLaw_observedAtLeast (s := 1) (g := 1 + 1) (t := 0) (d := 2) f (by norm_num)
+    (Or.inr le_rfl)
+  have h1 : (fun S => P.observed 1 2 0 S 2) = P.observedAtLeast 1 (1 + 1) 0 2 :=
+    funext fun S => (observedAtLeast_no_stage P S).symm
+  have hE := Population.integral_natCast f hlaw
+  have h2 := P.integral_estimator (s := 1) (g := 1 + 1) (t := 0) (d := 2) f hf (by norm_num) le_rfl
+    (Or.inr le_rfl)
+  have h3 := P.variance_estimator (s := 1) (g := 1 + 1) (t := 0) (d := 2) f hf (by norm_num) le_rfl
+    (Or.inr le_rfl)
+  simp only [observedAtLeast_no_stage, tailProb_two_two] at hE h2 h3
+  exact ⟨⟨_, tailProb_two_two f, h1 ▸ hlaw⟩, hE, h2, h3⟩
 
 /-- **Section 2** (`s2:Mstar-mvu`). `M*₁₁` has minimum variance among the unbiased estimators of `M₁₁` based on
 `w₁₁₂`, in a sample without stages, when the population characteristics are completely unknown. -/
@@ -106,16 +251,28 @@ theorem no_stage_minimum_variance {f : I} (hf : (0 : ℝ) < f) {φ : ℕ → ℝ
       ∫ S, φ (Q.observed 1 2 0 S 2) ∂setBer(Set.univ, f) = Q.numRelationships 1 2) :
     Var[fun S => (P.observed 1 2 0 S 2 : ℝ) / f ^ 2; setBer(Set.univ, f)] ≤
       Var[fun S => φ (P.observed 1 2 0 S 2); setBer(Set.univ, f)] := by
-  sorry
+  have h := variance_estimator_le_of_counts (s := 1) (k := 1) (t := 0) (d := 2) P hf le_rfl le_rfl
+    (by norm_num) le_rfl (Or.inr le_rfl) (f := fun w => φ (w ⟨2, by simp⟩)) hφ
+  simp only [observedAtLeast_no_stage, tailProb_two_two] at h
+  exact h
+
+private lemma variance_Mhat_fraction {f : I} (hp0 : (0 : ℝ) < p) (hf : (f : ℝ) = 1 - (1 - (p : ℝ)) ^ 2) :
+    Var[Mhat p P; setBer(Set.univ, p)] = P.numRelationships 1 2 * (1 - f) / f := by
+  have h := variance_Mhat P hp0 le_rfl
+  rw [show 1 - (1 - (p : ℝ)) ^ (1 + 1) = p * (2 - p) by ring] at h
+  refine Eq.trans h ?_
+  rw [hf]; ring_nf
 
 /-- **Section 2** (`s2:compare`). Let the sample without stages have the sampling fraction
 `f = 1 - (1 - p) ^ 2`, so that its expected size `N f` is the maximum expected number of individuals
-interviewed in the one stage sample. The variance of `M̂₁₁` is `M₁₁ (1 - f) / f`; the difference of the
+interviewed in the one stage sample, and the expected number interviewed in the latter is no more. The variance of `M̂₁₁` is `M₁₁ (1 - f) / f`; the difference of the
 variances of `M*₁₁` and `M̂₁₁` is `M₁₁ (1 - f) / f ^ 2`, their relative difference is `1 / f`, and the ratio of
 the second to the first is `f / (1 + f)`. -/
 theorem compare_with_no_stage {f : I} (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1)
     (hf : (f : ℝ) = 1 - (1 - (p : ℝ)) ^ 2) :
     ∫ S, (S.ncard : ℝ) ∂setBer((Set.univ : Set V), f) = Fintype.card V * f ∧
+    ∫ S, ((P.interviewed S 1).ncard : ℝ) ∂setBer(Set.univ, p) ≤
+      ∫ S, (S.ncard : ℝ) ∂setBer((Set.univ : Set V), f) ∧
     Var[Mhat p P; setBer(Set.univ, p)] = P.numRelationships 1 2 * (1 - f) / f ∧
     Var[fun S => (P.observed 1 2 0 S 2 : ℝ) / f ^ 2; setBer(Set.univ, f)] -
         Var[Mhat p P; setBer(Set.univ, p)] = P.numRelationships 1 2 * (1 - f) / f ^ 2 ∧
@@ -124,7 +281,24 @@ theorem compare_with_no_stage {f : I} (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1
           Var[Mhat p P; setBer(Set.univ, p)]) / Var[Mhat p P; setBer(Set.univ, p)] = 1 / f ∧
       Var[Mhat p P; setBer(Set.univ, p)] /
           Var[fun S => (P.observed 1 2 0 S 2 : ℝ) / f ^ 2; setBer(Set.univ, f)] = f / (1 + f)) := by
-  sorry
+  have hf0 : (0 : ℝ) < f := by rw [hf]; nlinarith
+  have hf1 : (0 : ℝ) < 1 - f := by
+    rw [hf, sub_sub_cancel]; exact pow_pos (by linarith) 2
+  have h1 := variance_Mhat_fraction P hp0 hf
+  have h2 := (no_stage_estimator P hf0).2.2.2
+  rw [h1, h2]
+  refine ⟨(integral_sample_size P).2.1, ?_, rfl, ?_, fun hM => ?_⟩
+  · have h3 := integral_interviewed_le (p := p) P 1
+    rw [geomSum_one_one] at h3
+    rw [(integral_sample_size P).2.1, hf]
+    exact h3
+  · field_simp; ring
+  · have hM' : (0 : ℝ) < P.numRelationships 1 2 := by exact_mod_cast hM
+    have hf2 : 1 - (f : ℝ) ^ 2 = (1 - f) * (1 + f) := by ring
+    rw [hf2]
+    refine ⟨?_, ?_⟩
+    · field_simp; ring
+    · field_simp
 
 /-- **Sections 1 and 2** (`s1:twice`). The variance of the estimator in the sample without stages is at least
 twice as large as in the one stage sample. The latter is preferable when `f < 1`. -/
@@ -134,6 +308,21 @@ theorem two_mul_variance_le {f : I} (hp0 : (0 : ℝ) < p) (hf : (f : ℝ) = 1 - 
     ((f : ℝ) < 1 → 1 ≤ P.numRelationships 1 2 →
       Var[Mhat p P; setBer(Set.univ, p)] <
         Var[fun S => (P.observed 1 2 0 S 2 : ℝ) / f ^ 2; setBer(Set.univ, f)]) := by
-  sorry
+  have hf0 : (0 : ℝ) < f := by rw [hf]; nlinarith [p.2.2]
+  have hf1 : (0 : ℝ) ≤ 1 - f := sub_nonneg.2 f.2.2
+  rw [variance_Mhat_fraction P hp0 hf, (no_stage_estimator P hf0).2.2.2]
+  have key : (P.numRelationships 1 2 : ℝ) * (1 - f ^ 2) / f ^ 2 -
+      P.numRelationships 1 2 * (1 - f) / f = P.numRelationships 1 2 * (1 - f) / f ^ 2 := by
+    field_simp; ring
+  refine ⟨?_, fun h1 hM => ?_⟩
+  · rw [← sub_nonneg]
+    have : (P.numRelationships 1 2 : ℝ) * (1 - f ^ 2) / f ^ 2 -
+        2 * (P.numRelationships 1 2 * (1 - f) / f) =
+        P.numRelationships 1 2 * (1 - f) * (1 - f) / f ^ 2 := by
+      field_simp; ring
+    rw [this]; positivity
+  · have hM' : (0 : ℝ) < P.numRelationships 1 2 := by exact_mod_cast hM
+    have : (0 : ℝ) < 1 - f := by linarith
+    rw [← sub_pos, key]; positivity
 
 end Goodman1961

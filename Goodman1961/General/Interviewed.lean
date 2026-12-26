@@ -25,7 +25,7 @@ variable {V : Type*} [Fintype V] [DecidableEq V] {k s : ℕ} {p : I} (P : Popula
 
 /-- An individual is interviewed unless neither he nor any of the individuals who name him directly
 or indirectly is in the initial sample. -/
-private lemma measureReal_mem_interviewed (s : ℕ) (j : V) :
+lemma measureReal_mem_interviewed (s : ℕ) (j : V) :
     setBer(Set.univ, p).real {S : Set V | j ∈ P.interviewed S s} =
       1 - (1 - (p : ℝ)) ^ (P.influence s j + 1) := by
   let B : Finset V := {i | j ∈ P.within s i}
@@ -54,12 +54,12 @@ private lemma measureReal_mem_interviewed (s : ℕ) (j : V) :
   simp
 
 /-- An influence score counts individuals other than the one it is about. -/
-private lemma influence_lt (s : ℕ) (j : V) : P.influence s j < Fintype.card V := by
+lemma influence_lt (s : ℕ) (j : V) : P.influence s j < Fintype.card V := by
   refine Finset.card_lt_univ_of_notMem (x := j) ?_
   simp
 
 /-- Sums over the individuals of a function of the influence score, by influence score. -/
-private lemma sum_comp_influence (s : ℕ) (F : ℕ → ℝ) :
+lemma sum_comp_influence (s : ℕ) (F : ℕ → ℝ) :
     ∑ j, F (P.influence s j) = Fintype.card V *
       ∑ i ∈ Finset.range (Fintype.card V), F i * P.influenceProportion s i := by
   rcases isEmpty_or_nonempty V with hV | hV

@@ -278,7 +278,8 @@ lemma isCircular_circle (n : ℕ) (hn : 1 ≤ n) : IsCircular (circle n hn) n Fi
 
 /-- **Section 3** (`s3:N-known-mvu`). When the population size is known, `M̂_{s1}` need not have minimum
 variance: for the populations of `s + 1` individuals, `M̃_{s1}` has a smaller variance at the population
-that is one circular relationship. -/
+that is one circular relationship. The same is true of the estimator of the variance of `M̂_{s1}`: see
+`known_size_not_minimum`, for all `s` and `k`. -/
 theorem circular_known_size_not_minimum (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) (hs : 1 ≤ s) :
     ∃ Q : Population (Fin (s + 1)) 1,
       Var[fun S => (((s + 1 : ℕ) : ℝ) - Q.sampledOutside s (s + 1) S / p) / (s + 1 : ℕ);
@@ -438,7 +439,9 @@ theorem circular_variance_Mstar_le (hp : (0 : ℝ) < p') (hs : 1 ≤ s)
 /-- **Section 3** (`s3:compare`). Comparison of an `s` stage sample and an `s - 1` stage sample with the
 same maximum expected proportion of the population interviewed, `(1 - p') ^ s = (1 - p) ^ (s + 1)`: the
 relative difference of the variances of `M*` and `M̂` is `s p' / (1 - P_{s-1,1})`, and their ratio is
-`(1 - P_{s-1,1}) / (1 + s p' - P_{s-1,1})`. The `s` stage sample is preferable when `p' < 1`. -/
+`(1 - P_{s-1,1}) / (1 + s p' - P_{s-1,1})`. The `s` stage sample is preferable when `p' < 1`. The hypothesis
+says that `p' = 1 - (1 - f) ^ (1 / s)`, where `f = 1 - (1 - p) ^ (s + 1)` is this proportion
+(`fraction_iff`). -/
 theorem circular_compare (hp0 : (0 : ℝ) < p) (hp1 : (p' : ℝ) < 1) (hs : 1 ≤ s)
     (h : (1 - (p' : ℝ)) ^ s = (1 - (p : ℝ)) ^ (s + 1)) (hM : 1 ≤ P.numRelationships s (s + 1)) :
     (Var[fun S => (P.observedAtLeast s (s + 1) (s - 1) 2 S : ℝ) / (1 - missProb s 1 p');
