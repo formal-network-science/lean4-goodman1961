@@ -24,7 +24,18 @@ cliques of `k + 1` persons: the sets of `k + 1` individuals each of whom would n
 theorem relationships_one_eq_cliques :
     P.relationships 1 (1 + k) =
       Finset.univ.filter fun A : Finset V => #A = k + 1 ∧ ∀ i ∈ A, P.names i = A.erase i := by
-  sorry
+  ext A
+  simp only [Population.mem_relationships, Finset.mem_filter, Finset.mem_univ, true_and, add_comm 1 k]
+  refine and_congr_right fun hA => forall₂_congr fun i hi => ?_
+  have h1 : P.within 1 i = insert i (P.names i) := by
+    rw [Population.within_succ', Population.within_zero, Finset.singleton_biUnion,
+      ← Finset.insert_eq]
+  rw [h1]
+  constructor
+  · intro h
+    rw [← h, Finset.erase_insert (P.notMem_names i)]
+  · intro h
+    rw [h, Finset.insert_erase hi]
 
 /-- **Section 4** (`s4:detect`). If one individual or more of an `s + k` person `s` step `k` direction
 relationship is in the sample, the relationship is detected in an `s` stage `k` name snowball sample;
@@ -32,13 +43,18 @@ if `k + 1` individuals or more are, it is detected in an `s - 1` stage sample. -
 theorem detected {A : Finset V} (hA : A ∈ P.relationships s (s + k)) (hs : 1 ≤ s) (S : Set V) :
     (1 ≤ ((A : Set V) ∩ S).ncard → (A : Set V) ⊆ P.interviewed S s) ∧
       (k + 1 ≤ ((A : Set V) ∩ S).ncard → (A : Set V) ⊆ P.interviewed S (s - 1)) := by
-  sorry
+  refine ⟨fun h => Population.subset_interviewed hA h (.inl le_rfl), fun h => ?_⟩
+  exact Population.subset_interviewed hA (by omega) (.inr (by omega))
 
 /-- **Section 4** (`s4:detect-first`). When an individual of a relationship is in the sample, he and
 the `k` individuals whom he names are in the sample or in the first stage. -/
 theorem names_subset_interviewed_one {i : V} {S : Set V} (hi : i ∈ S) :
     insert i (P.names i) ⊆ (P.interviewed S 1).toFinite.toFinset ∧ #(insert i (P.names i)) = k + 1 := by
-  sorry
+  refine ⟨fun j hj => ?_, by rw [Finset.card_insert_of_notMem (P.notMem_names i), P.card_names]⟩
+  rw [Set.Finite.mem_toFinset, Population.mem_interviewed_iff]
+  refine ⟨i, hi, ?_⟩
+  rwa [Population.within_succ', Population.within_zero, Finset.singleton_biUnion,
+    ← Finset.insert_eq]
 
 /-- **Section 4** (`s4:observed`). The simplified set of data
 `(w_{s,k,1}, …, w_{s,k,s+k}, z_{sk})` is determined by the data of an `s` stage sample, and
@@ -47,7 +63,11 @@ theorem determinedByData_simplified (s : ℕ) :
     Population.DeterminedByData V k s (fun P => P.simplified s (s + k) s 1) ∧
       Population.DeterminedByData V k (s - 1)
         (fun P S (j : Finset.Icc (k + 1) (s + k)) => P.observed s (s + k) (s - 1) S j) := by
-  sorry
+  refine ⟨fun P P' S h => ?_, fun P P' S h => ?_⟩
+  · refine Prod.ext (funext fun j => ?_) ?_
+    · exact Population.observed_congr h j
+    · exact Population.sampledOutside_congr le_rfl h
+  · exact funext fun j => Population.observed_congr h j
 
 /-- **Section 4** (`s4:x`). The number `x_{sk} = w_{s,k,1} + ⋯ + w_{s,k,s+k}` has a binomial distribution
 with expected value `M_{sk} (1 - (1 - p) ^ (s + k))`. -/
@@ -57,21 +77,28 @@ theorem hasLaw_x (s : ℕ) :
         setBer(Set.univ, p) ∧
       ∫ S, (P.observedAtLeast s (s + k) s 1 S : ℝ) ∂setBer(Set.univ, p) =
         P.numRelationships s (s + k) * (1 - (1 - (p : ℝ)) ^ (s + k)) := by
-  sorry
+  refine ⟨⟨tailProb (s + k) 1 p, tailProb_mem _ _ _⟩, tailProb_one _ _, ?_, ?_⟩
+  · exact P.hasLaw_observedAtLeast p le_rfl (.inl le_rfl)
+  · rw [Population.integral_natCast p (P.hasLaw_observedAtLeast p le_rfl (.inl le_rfl)),
+      ← tailProb_one]
 
 /-- **Section 4** (`s4:unbiased`). The estimator `x_{sk} / (1 - (1 - p) ^ (s + k))` of `M_{sk}` is
 unbiased, whether or not the population size is known. -/
 theorem integral_Mhat (hp : (0 : ℝ) < p) (hs : 1 ≤ s) :
     ∫ S, (P.observedAtLeast s (s + k) s 1 S : ℝ) / (1 - (1 - (p : ℝ)) ^ (s + k)) ∂setBer(Set.univ, p) =
       P.numRelationships s (s + k) := by
-  sorry
+  have h := P.integral_estimator (s := s) (g := s + k) (t := s) (d := 1) p hp le_rfl (by omega)
+    (.inl le_rfl)
+  rwa [tailProb_one] at h
 
 /-- **Section 4** (`s4:var`). The variance of `x_{sk} / (1 - (1 - p) ^ (s + k))`. -/
 theorem variance_Mhat (hp : (0 : ℝ) < p) (hs : 1 ≤ s) :
     Var[fun S => (P.observedAtLeast s (s + k) s 1 S : ℝ) / (1 - (1 - (p : ℝ)) ^ (s + k));
         setBer(Set.univ, p)] =
       P.numRelationships s (s + k) * (1 - (p : ℝ)) ^ (s + k) / (1 - (1 - (p : ℝ)) ^ (s + k)) := by
-  sorry
+  have h := P.variance_estimator (s := s) (g := s + k) (t := s) (d := 1) p hp le_rfl (by omega)
+    (.inl le_rfl)
+  rwa [tailProb_one, sub_sub_cancel] at h
 
 /-- **Section 4** (`s4:varhat`). The estimator `M̂ (1 - p) ^ (s + k) / (1 - (1 - p) ^ (s + k))` of the
 variance of `M̂` is unbiased. -/
@@ -80,7 +107,7 @@ theorem integral_varhat (hp : (0 : ℝ) < p) (hs : 1 ≤ s) :
         (1 - (p : ℝ)) ^ (s + k) / (1 - (1 - (p : ℝ)) ^ (s + k)) ∂setBer(Set.univ, p) =
       Var[fun S => (P.observedAtLeast s (s + k) s 1 S : ℝ) / (1 - (1 - (p : ℝ)) ^ (s + k));
         setBer(Set.univ, p)] := by
-  sorry
+  rw [variance_Mhat P hp hs, integral_div, integral_mul_const, integral_Mhat P hp hs]
 
 /-- **Section 4** (`s4:mvu-cartesian`). The argument of Theorem 1 for any `s` and `k`: if `f(w, z)` is
 unbiased for `M` under the joint law of the simplified set of data for all the pairs `(M, T)` of the
@@ -91,7 +118,9 @@ theorem variance_Mhat_le_of_cartesian (hp : (0 : ℝ) < p) (hs : 1 ≤ s)
     (hf : ∀ M T : ℕ, ∫ y, f y ∂simplifiedLaw (s + k) 1 p M T = M) (M T : ℕ) :
     Var[fun y => (total y : ℝ) / (1 - (1 - (p : ℝ)) ^ (s + k)); simplifiedLaw (s + k) 1 p M T] ≤
       Var[f; simplifiedLaw (s + k) 1 p M T] := by
-  sorry
+  have h := variance_le_of_unbiased (g := s + k) (d := 1) hp (by omega) (T := T)
+    (fun M _ => hf M T) (M := M) (.inl (by simpa using hf 0 T))
+  rwa [tailProb_one] at h
 
 /-- **Section 4** (`s4:mvu`), corrected. If the characteristics of the population, its size included,
 are completely unknown, the estimator `M̂_{sk} = x_{sk} / (1 - (1 - p) ^ (s + k))` has minimum variance
@@ -111,7 +140,23 @@ theorem variance_Mhat_le (hp : (0 : ℝ) < p) (hs : 1 ≤ s) (hk : 1 ≤ k)
     Var[fun S => (P.observedAtLeast s (s + k) s 1 S : ℝ) / (1 - (1 - (p : ℝ)) ^ (s + k));
         setBer(Set.univ, p)] ≤
       Var[fun S => f (P.simplified s (s + k) s 1 S); setBer(Set.univ, p)] := by
-  sorry
+  set T := P.numOutside s (s + k) with hT
+  have hf' (M : ℕ) (h : 1 ≤ M ∨ ¬ Population.Exceptional s k T) :
+      ∫ y, f y ∂simplifiedLaw (s + k) 1 p M T = M := by
+    obtain ⟨N, Q, hQ, hQ'⟩ := Population.exists_population hs hk M T h
+    have h1 := Q.integral_simplified (p := p) (s := s) (g := s + k) (t := s) le_rfl (.inl le_rfl) f
+    rw [hf, hQ, hQ'] at h1
+    exact h1.symm
+  have h := variance_le_of_unbiased (g := s + k) (d := 1) hp (by omega) (T := T)
+    (fun M hM => hf' M (.inl hM)) (M := P.numRelationships s (s + k)) (by
+      by_cases hE : Population.Exceptional s k T
+      · exact .inr fun h => hP ⟨h, hE⟩
+      · exact .inl (by simpa using hf' 0 (.inr hE)))
+  rw [tailProb_one] at h
+  rw [P.variance_simplified le_rfl (.inl le_rfl)]
+  refine le_trans (le_of_eq ?_) h
+  rw [← P.variance_simplified (t := s) le_rfl (.inl le_rfl)]
+  simp_rw [Population.total_simplified]
 
 /-- **Section 4** (`s4:mvu-false`). The exceptions of `variance_Mhat_le` are necessary. For each
 exceptional `T` there is an estimator that is unbiased for every population and has a smaller variance
@@ -126,7 +171,23 @@ theorem exists_variance_lt_Mhat (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) (hs 
         Var[fun S => f (Q.simplified s (s + k) s 1 S); setBer(Set.univ, p)] <
           Var[fun S => (Q.observedAtLeast s (s + k) s 1 S : ℝ) / (1 - (1 - (p : ℝ)) ^ (s + k));
             setBer(Set.univ, p)] := by
-  sorry
+  have hlt : tailProb (s + k) 1 p < 1 := by
+    rw [tailProb_one]
+    have := pow_pos (sub_pos.2 hp1) (s + k)
+    linarith
+  obtain ⟨f, hf, hvar⟩ := exists_variance_lt (g := s + k) (d := 1) hp0 (by omega) hlt T
+  refine ⟨f, fun N Q => ?_, fun N Q hM hQT => ?_⟩
+  · rw [Q.integral_simplified le_rfl (.inl le_rfl)]
+    refine hf _ _ ?_
+    by_contra! h
+    exact Population.not_exceptional hs Q (by omega) (h.2 ▸ hT)
+  · rw [Q.variance_simplified le_rfl (.inl le_rfl), hM, hQT]
+    refine lt_of_lt_of_eq hvar ?_
+    have h := Q.variance_simplified (p := p) (s := s) (g := s + k) (t := s) (d := 1) le_rfl
+      (.inl le_rfl) fun y => (total y : ℝ) / tailProb (s + k) 1 p
+    rw [hM, hQT] at h
+    rw [← h, tailProb_one]
+    simp_rw [Population.total_simplified]
 
 /-- **Section 4** (`s4:var-mvu`), corrected. The estimator `M̂ (1 - p) ^ (s + k) / (1 - (1 - p) ^ (s + k))`
 of the variance of `M̂_{sk}` has minimum variance among all unbiased estimators of this variance based
@@ -142,7 +203,29 @@ theorem variance_varhat_le (hp : (0 : ℝ) < p) (hs : 1 ≤ s) (hk : 1 ≤ k)
     Var[fun S => (P.observedAtLeast s (s + k) s 1 S : ℝ) / (1 - (1 - (p : ℝ)) ^ (s + k)) *
         (1 - (p : ℝ)) ^ (s + k) / (1 - (1 - (p : ℝ)) ^ (s + k)); setBer(Set.univ, p)] ≤
       Var[fun S => f (P.simplified s (s + k) s 1 S); setBer(Set.univ, p)] := by
-  sorry
+  rcases p.2.2.lt_or_eq with hp1 | hp1
+  swap
+  · have h0 : (1 - (p : ℝ)) ^ (s + k) = 0 := by rw [hp1, sub_self, zero_pow (by omega)]
+    simp only [h0, mul_zero, zero_div]
+    refine le_trans (le_of_eq ?_) (variance_nonneg _ _)
+    exact variance_zero _
+  set c : ℝ := (1 - (p : ℝ)) ^ (s + k) / (1 - (1 - (p : ℝ)) ^ (s + k)) with hc
+  have hq := pow_pos (sub_pos.2 hp1) (s + k)
+  have hq1 : 0 < 1 - (1 - (p : ℝ)) ^ (s + k) := by
+    rw [← tailProb_one]; exact tailProb_pos hp (by omega)
+  have hc0 : c ≠ 0 := (div_pos hq hq1).ne'
+  have h := variance_Mhat_le P (f := fun y => c⁻¹ * f y) hp hs hk (fun N Q => by
+    rw [integral_const_mul, hf, variance_Mhat Q hp hs, mul_div_assoc, ← hc, mul_comm (_ : ℝ) c,
+      inv_mul_cancel_left₀ hc0]) hP
+  rw [variance_const_mul] at h
+  have h2 : (fun S => (P.observedAtLeast s (s + k) s 1 S : ℝ) / (1 - (1 - (p : ℝ)) ^ (s + k)) *
+      (1 - (p : ℝ)) ^ (s + k) / (1 - (1 - (p : ℝ)) ^ (s + k))) =
+      fun S => c * ((P.observedAtLeast s (s + k) s 1 S : ℝ) / (1 - (1 - (p : ℝ)) ^ (s + k))) := by
+    ext S; rw [hc]; ring
+  rw [h2, variance_const_mul]
+  have hc2 : 0 < c ^ 2 := by positivity
+  calc _ ≤ c ^ 2 * (c⁻¹ ^ 2 * _) := by gcongr
+    _ = _ := by rw [← mul_assoc, ← mul_pow, mul_inv_cancel₀ hc0, one_pow, one_mul]
 
 /-- The estimator based on the numbers `w_j`, `d ≤ j ≤ g`, only: `x / π` has minimum variance among the
 unbiased estimators based on them, at every population, where `π` is the probability that `d` or more
@@ -156,7 +239,25 @@ theorem variance_estimator_le_of_counts (hp : (0 : ℝ) < p) (hs : 1 ≤ s) (hk 
     Var[fun S => (P.observedAtLeast s (s + k) t d S : ℝ) / tailProb (s + k) d p;
         setBer(Set.univ, p)] ≤
       Var[fun S => f (fun j => P.observed s (s + k) t S j); setBer(Set.univ, p)] := by
-  sorry
+  have hf' (M T : ℕ) : ∫ y, f y.1 ∂simplifiedLaw (s + k) d p M T = M := by
+    have key (T' : ℕ) (h : 1 ≤ M ∨ ¬ Population.Exceptional s k T') :
+        ∫ y, f y.1 ∂simplifiedLaw (s + k) d p M T' = M := by
+      obtain ⟨N, Q, hQ, hQ'⟩ := Population.exists_population hs hk M T' h
+      have h1 := Q.integral_simplified (p := p) (s := s) (g := s + k) (t := t) (d := d) hd ht
+        fun y => f y.1
+      rw [hQ, hQ'] at h1
+      exact h1.symm.trans ((hf N Q).trans (by rw [hQ]))
+    have h0 (T' : ℕ) : ∫ y, f y.1 ∂simplifiedLaw (s + k) d p M T' = ∫ w, f w ∂countLaw (s + k) d p M :=
+      (measurePreserving_fst (μ := countLaw (s + k) d p M) (ν := Bin(T', p))).hasLaw.integral_comp
+        (measurable_of_countable f).aestronglyMeasurable
+    rw [h0, ← h0 0]
+    exact key 0 (.inr (by simp [Population.Exceptional]))
+  have h := variance_le_of_unbiased (g := s + k) (d := d) hp hdg (T := P.numOutside s (s + k))
+    (f := fun y => f y.1) (fun M _ => hf' M _) (M := P.numRelationships s (s + k))
+    (.inl (by simpa using hf' 0 (P.numOutside s (s + k))))
+  rw [← P.variance_simplified (t := t) hd ht, ← P.variance_simplified (t := t) hd ht] at h
+  simp only [Population.total_simplified] at h
+  exact h
 
 /-- **Section 4** (`s4:N-known`). When the population size `N` is known, unbiased estimators can be
 based on `(s + k) M + T = N`: the variable `z` is binomial, `z / p` is an unbiased estimator of `T`, and
@@ -174,7 +275,37 @@ theorem known_size (hp : (0 : ℝ) < p) (hs : 1 ≤ s) :
     IndepFun (fun S => (P.observedAtLeast s (s + k) s 1 S : ℝ) / (1 - (1 - (p : ℝ)) ^ (s + k)))
       (fun S => ((Fintype.card V : ℝ) - P.sampledOutside s (s + k) S / p) / (s + k : ℕ))
       setBer(Set.univ, p) := by
-  sorry
+  have hz := P.hasLaw_sampledOutside (s := s) (g := s + k) p
+  have hN := P.mul_numRelationships_add_numOutside s (s + k)
+  have hN' : ((s + k : ℕ) : ℝ) * P.numRelationships s (s + k) + P.numOutside s (s + k) =
+      Fintype.card V := by exact_mod_cast hN
+  have hg : ((s + k : ℕ) : ℝ) ≠ 0 := by positivity
+  have hEz : ∫ S, (P.sampledOutside s (s + k) S : ℝ) / p ∂setBer(Set.univ, p) =
+      P.numOutside s (s + k) := by
+    rw [integral_div, Population.integral_natCast p hz, mul_div_cancel_right₀ _ hp.ne']
+  refine ⟨hN, hz, hEz, ?_, ?_, ?_⟩
+  · rw [integral_div, integral_sub (integrable_const _) (integrable_of_finite' _), hEz, integral_const,
+      probReal_univ, one_smul, ← hN', add_sub_cancel_right, mul_div_cancel_left₀ _ hg]
+  · have h1 : (fun S => ((Fintype.card V : ℝ) - P.sampledOutside s (s + k) S / p) / (s + k : ℕ)) =
+        fun S => (Fintype.card V : ℝ) / (s + k : ℕ) -
+          (1 / (p * (s + k : ℕ))) * (P.sampledOutside s (s + k) S : ℝ) := by
+      ext S; field_simp
+    rw [h1, variance_const_sub (Measurable.of_discrete.aestronglyMeasurable), variance_const_mul,
+      Population.variance_natCast p hz]
+    field_simp
+  · have hi := (P.indepFun_observed_sampledOutside (s := s) (g := s + k) (t := s) (d := 1) p le_rfl
+      (.inl le_rfl)).comp
+      (φ := fun w => ((∑ j, w j : ℕ) : ℝ) / (1 - (1 - (p : ℝ)) ^ (s + k)))
+      (ψ := fun z : ℕ => ((Fintype.card V : ℝ) - z / p) / (s + k : ℕ))
+      (measurable_of_countable _) (measurable_of_countable _)
+    have e : (fun S => (P.observedAtLeast s (s + k) s 1 S : ℝ) / (1 - (1 - (p : ℝ)) ^ (s + k))) =
+        (fun w => ((∑ j, w j : ℕ) : ℝ) / (1 - (1 - (p : ℝ)) ^ (s + k))) ∘
+          fun S (j : Finset.Icc 1 (s + k)) => P.observed s (s + k) s S j := by
+      ext S
+      rw [← Population.total_simplified]
+      rfl
+    rw [e]
+    exact hi
 
 /-- **Section 4** (`s4:N-known-mvu`). When the population size is known, `M̂_{sk}` and the estimator of its
 variance need not have minimum variance: for the populations of `s + k` individuals, `(N - z / p) / (s + k)`
@@ -196,6 +327,37 @@ theorem known_size_not_minimum (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) (hs :
             ((1 - (p : ℝ)) ^ (s + k) / (1 - (1 - (p : ℝ)) ^ (s + k))); setBer(Set.univ, p)] <
           Var[fun S => (Q.observedAtLeast s (s + k) s 1 S : ℝ) / (1 - (1 - (p : ℝ)) ^ (s + k)) *
             (1 - (p : ℝ)) ^ (s + k) / (1 - (1 - (p : ℝ)) ^ (s + k)); setBer(Set.univ, p)] := by
-  sorry
+  set c : ℝ := (1 - (p : ℝ)) ^ (s + k) / (1 - (1 - (p : ℝ)) ^ (s + k)) with hc
+  have hc0 : 0 < c := by
+    refine div_pos (pow_pos (sub_pos.2 hp1) _) ?_
+    rw [← tailProb_one]; exact tailProb_pos hp0 (by omega)
+  have hvarhat (Q : Population (Fin (s + k)) k) :
+      Var[fun S => (Q.observedAtLeast s (s + k) s 1 S : ℝ) / (1 - (1 - (p : ℝ)) ^ (s + k));
+        setBer(Set.univ, p)] = Q.numRelationships s (s + k) * c := by
+    rw [variance_Mhat Q hp0 hs, mul_div_assoc]
+  refine ⟨fun y => (((s + k : ℕ) : ℝ) - y.2 / p) / (s + k : ℕ), fun Q => ?_, ?_⟩
+  · have h := (known_size Q hp0 hs).2.2.2.1
+    rw [Fintype.card_fin] at h
+    refine ⟨h, ?_⟩
+    rw [integral_mul_const, hvarhat]
+    exact congrArg (· * c) h
+  · obtain ⟨N, Q, hQ, hQ'⟩ := Population.exists_population (s := s) hs hk 1 0 (.inl le_rfl)
+    have hN := Q.mul_numRelationships_add_numOutside s (s + k)
+    rw [hQ, hQ', Fintype.card_fin, mul_one, add_zero] at hN
+    subst hN
+    refine ⟨Q, ?_⟩
+    have h0 : Var[fun S => (((s + k : ℕ) : ℝ) - Q.sampledOutside s (s + k) S / p) / (s + k : ℕ);
+        setBer(Set.univ, p)] = 0 := by
+      have h := (known_size Q hp0 hs).2.2.2.2.1
+      rw [Fintype.card_fin, hQ'] at h
+      rw [h]; simp
+    have h1 : Var[fun S => (Q.observedAtLeast s (s + k) s 1 S : ℝ) /
+        (1 - (1 - (p : ℝ)) ^ (s + k)); setBer(Set.univ, p)] = c := by
+      rw [hvarhat, hQ, Nat.cast_one, one_mul]
+    refine ⟨by rw [h1]; exact lt_of_eq_of_lt h0 hc0, ?_⟩
+    simp_rw [mul_div_assoc _ ((1 - (p : ℝ)) ^ (s + k)), ← hc]
+    rw [variance_mul_const, variance_mul_const, h1]
+    refine lt_of_eq_of_lt ?_ (mul_pos hc0 (pow_pos hc0 2))
+    exact (congrArg (· * c ^ 2) h0).trans (zero_mul _)
 
 end Goodman1961
