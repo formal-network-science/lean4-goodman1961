@@ -287,8 +287,8 @@ theorem variance_varhat_le (hp : (0 : ℝ) < p) (hs : 1 ≤ s) (hk : 1 ≤ k)
   calc _ ≤ c ^ 2 * (c⁻¹ ^ 2 * _) := by gcongr
     _ = _ := by rw [← mul_assoc, ← mul_pow, mul_inv_cancel₀ hc0, one_pow, one_mul]
 
-/-- **Section 4** (`s4:var-mvu-false`). The exceptions of `variance_varhat_le` are necessary. For each
-exceptional `T` there is an estimator of the variance of `M̂_{sk}` that is unbiased for every
+/-- **Section 4** (`s4:var-mvu-false`). The exceptions of `variance_varhat_le` are necessary. For
+each exceptional `T` there is an estimator of the variance of `M̂_{sk}` that is unbiased for every
 population and has a smaller variance than the paper's at every population with one relationship and
 `T` other individuals. It is a constant multiple of the estimator of `exists_variance_lt_Mhat`. -/
 theorem exists_variance_lt_varhat (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) (hs : 1 ≤ s) (hk : 1 ≤ k)
