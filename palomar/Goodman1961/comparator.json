@@ -1,0 +1,21 @@
+{
+  "challenge_module": "Goodman1961.Challenge",
+  "solution_module": "Goodman1961.Solution",
+  "theorem_names": [
+    "Goodman1961Challenge.mem_relationships_one_two",
+    "Goodman1961Challenge.relationships_one_eq_cliques",
+    "Goodman1961Challenge.relationships_eq_circular",
+    "Goodman1961Challenge.estimator",
+    "Goodman1961Challenge.theorem1",
+    "Goodman1961Challenge.theorem1_counterexample",
+    "Goodman1961Challenge.minimum_variance",
+    "Goodman1961Challenge.theorem2",
+    "Goodman1961Challenge.theorem3",
+    "Goodman1961Challenge.expected_cliques",
+    "Goodman1961Challenge.expected_circles",
+    "Goodman1961Challenge.proportion_interviewed"
+  ],
+  "definition_names": [],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
+  "enable_nanoda": true
+}

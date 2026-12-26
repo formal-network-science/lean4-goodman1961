@@ -39,8 +39,10 @@ the names reach all the others and nobody else. For `k = 1` they are the circula
 * `proportion_interviewed`: with random choices, the proportion of the population that is interviewed
   converges in probability to `I_s`, where `I_0 = p` and `I_s = 1 - (1 - p) exp (-k I_{s-1})` (Section 5).
 
-A population may be empty: the estimators of `minimum_variance` and `theorem1` are also unbiased, that is
-zero, for the population without individuals. -/
+A population may be empty: in `theorem1` and `minimum_variance` the competing estimators are also unbiased,
+that is, have expected value zero, for the population without individuals. If only the populations with an
+individual or more were considered, the populations that consist of the individuals of one relationship
+(`T = 0`) would be exceptions too. -/
 
 @[expose] public section
 
