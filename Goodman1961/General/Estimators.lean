@@ -130,7 +130,8 @@ except those with exactly one relationship and an exceptional number `T_{sk}` of
 
 The paper makes no exception. It uses that `(M, T)` ranges through a Cartesian product, but no
 population has `M = 0` and an exceptional `T`; the exceptions are necessary
-(`exists_variance_lt_Mhat`). -/
+(`exists_variance_lt_Mhat`). The population without individuals counts as a population here: if it is
+excluded, `T = 0` is an exception too (`exists_variance_lt_Mhat_of_nonempty`). -/
 theorem variance_Mhat_le (hp : (0 : ℝ) < p) (hs : 1 ≤ s) (hk : 1 ≤ k)
     {f : (Finset.Icc 1 (s + k) → ℕ) × ℕ → ℝ}
     (hf : ∀ (N : ℕ) (Q : Population (Fin N) k),
@@ -181,6 +182,39 @@ theorem exists_variance_lt_Mhat (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) (hs 
     refine hf _ _ ?_
     by_contra! h
     exact Population.not_exceptional hs Q (by omega) (h.2 ▸ hT)
+  · rw [Q.variance_simplified le_rfl (.inl le_rfl), hM, hQT]
+    refine lt_of_lt_of_eq hvar ?_
+    have h := Q.variance_simplified (p := p) (s := s) (g := s + k) (t := s) (d := 1) le_rfl
+      (.inl le_rfl) fun y => (total y : ℝ) / tailProb (s + k) 1 p
+    rw [hM, hQT] at h
+    rw [← h, tailProb_one]
+    simp_rw [Population.total_simplified]
+
+/-- **Section 4** (`s4:mvu-nonempty`). In `variance_Mhat_le` the population without individuals counts as a
+population. If it is excluded, `T = 0` is also an exception: there is an estimator that is unbiased for
+every nonempty population and has a smaller variance than `M̂_{sk}` at every population that consists of
+the individuals of one relationship. -/
+theorem exists_variance_lt_Mhat_of_nonempty (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) (hs : 1 ≤ s) :
+    ∃ f : (Finset.Icc 1 (s + k) → ℕ) × ℕ → ℝ,
+      (∀ (N : ℕ) (Q : Population (Fin N) k), 1 ≤ N →
+        ∫ S, f (Q.simplified s (s + k) s 1 S) ∂setBer(Set.univ, p) = Q.numRelationships s (s + k)) ∧
+      ∀ (N : ℕ) (Q : Population (Fin N) k),
+        Q.numRelationships s (s + k) = 1 → Q.numOutside s (s + k) = 0 →
+        Var[fun S => f (Q.simplified s (s + k) s 1 S); setBer(Set.univ, p)] <
+          Var[fun S => (Q.observedAtLeast s (s + k) s 1 S : ℝ) / (1 - (1 - (p : ℝ)) ^ (s + k));
+            setBer(Set.univ, p)] := by
+  have hlt : tailProb (s + k) 1 p < 1 := by
+    rw [tailProb_one]
+    have := pow_pos (sub_pos.2 hp1) (s + k)
+    linarith
+  obtain ⟨f, hf, hvar⟩ := exists_variance_lt (g := s + k) (d := 1) hp0 (by omega) hlt 0
+  refine ⟨f, fun N Q hN => ?_, fun N Q hM hQT => ?_⟩
+  · rw [Q.integral_simplified le_rfl (.inl le_rfl)]
+    refine hf _ _ ?_
+    by_contra! h
+    have h1 := Q.mul_numRelationships_add_numOutside s (s + k)
+    rw [Fintype.card_fin, h.2, show Q.numRelationships s (s + k) = 0 by omega] at h1
+    omega
   · rw [Q.variance_simplified le_rfl (.inl le_rfl), hM, hQT]
     refine lt_of_lt_of_eq hvar ?_
     have h := Q.variance_simplified (p := p) (s := s) (g := s + k) (t := s) (d := 1) le_rfl
