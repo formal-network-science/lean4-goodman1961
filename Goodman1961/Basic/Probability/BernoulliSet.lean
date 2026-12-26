@@ -3,13 +3,14 @@ module
 public import Mathlib.Probability.Distributions.Binomial
 public import Mathlib.Probability.Moments.Covariance
 public import Mathlib.Probability.Independence.InfinitePi
+public import Mathlib.Probability.Independence.Integration
 public import Mathlib.Data.Set.Card.Arithmetic
 
 /-!
 # Bernoulli random subsets of a finite type
 
-For a finite type `V`, the law `setBer(univ, p)` of the random subset of `V` that contains each element
-independently with probability `p`:
+For a finite type `V`, the law `setBer(univ, p)` of the random subset of `V` that contains each
+element independently with probability `p`:
 
 * its integrals are finite sums (`integral_setBernoulli_univ`);
 * its traces on the blocks of a partition, or on pairwise disjoint sets, are independent, and its
@@ -100,7 +101,8 @@ lemma iIndepFun_inter_fiber [Finite V] {ι : Type*} [Fintype ι] (l : V → ι) 
   rw [iIndepFun_iff_hasLaw_pi_pi fun i => hasLaw_inter_setBernoulli (l ⁻¹' {i}) p]
   refine ⟨Measurable.of_discrete.aemeasurable, ?_⟩
   refine Measure.ext_of_measureReal_singleton fun T => ?_
-  rw [map_measureReal_apply .of_discrete (measurableSet_singleton _), measureReal_def (Measure.pi _),
+  rw [map_measureReal_apply .of_discrete (measurableSet_singleton _),
+    measureReal_def (Measure.pi _),
     Measure.pi_singleton, ENNReal.toReal_prod]
   simp_rw [← measureReal_def]
   by_cases hT : ∀ i, T i ⊆ l ⁻¹' {i}
@@ -243,7 +245,8 @@ variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasu
 lemma covariance_indicator_one (hA : MeasurableSet A) (hB : MeasurableSet B) :
     cov[A.indicator 1, B.indicator (1 : Ω → ℝ); μ] = μ.real (A ∩ B) - μ.real A * μ.real B := by
   change cov[A.indicator (fun _ => (1 : ℝ)), B.indicator (fun _ => (1 : ℝ)); μ] = _
-  rw [covariance_eq_sub (memLp_indicator_const 2 hA.nullMeasurableSet (1 : ℝ) (.inr (measure_ne_top _ _)))
+  rw [covariance_eq_sub
+    (memLp_indicator_const 2 hA.nullMeasurableSet (1 : ℝ) (.inr (measure_ne_top _ _)))
     (memLp_indicator_const 2 hB.nullMeasurableSet (1 : ℝ) (.inr (measure_ne_top _ _)))]
   have : (A.indicator fun _ => (1 : ℝ)) * (B.indicator fun _ => (1 : ℝ)) =
       (A ∩ B).indicator fun _ => (1 : ℝ) := by
@@ -262,7 +265,8 @@ lemma variance_indicator_one (hA : MeasurableSet A) :
 end Indicators
 
 /-- The variance of a binomial variable. -/
-lemma variance_of_hasLaw_binomial {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ} {n : ℕ}
+lemma variance_of_hasLaw_binomial {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
+    {n : ℕ}
     (hX : HasLaw X Bin(ℝ, n, p) P) : Var[X; P] = n * p * (1 - p) := by
   classical
   have hY : HasLaw (fun S : Set (Fin n) => ((S.ncard : ℕ) : ℝ)) Bin(ℝ, n, p)
@@ -287,5 +291,63 @@ lemma variance_of_hasLaw_binomial {Ω : Type*} [MeasurableSpace Ω] {P : Measure
         {S | l ∈ S}.indicator 1 := by
       ext S; simp [indicator_apply]
     rwa [e, e] at h
+
+/-- The expectation of a product of functions of the numbers of elements of pairwise disjoint sets
+in a Bernoulli random set. -/
+lemma integral_prod_ncard_inter [Fintype V] {ι : Type*} [Fintype ι] {B : ι → Finset V}
+    (hB : Pairwise (Function.onFun Disjoint B)) (f : ι → ℕ → ℝ) :
+    ∫ S, ∏ i, f i ((B i : Set V) ∩ S).ncard ∂setBer(Set.univ, p) =
+      ∏ i, ∫ x, f i x ∂Bin(#(B i), p) := by
+  have hB' : Pairwise (Function.onFun Disjoint fun i => (B i : Set V)) := fun i j hij =>
+    Finset.disjoint_coe.2 (hB hij)
+  have h := (iIndepFun_inter hB' p).integral_fun_prod_comp (f := fun i T => f i T.ncard)
+    (fun _ => Measurable.of_discrete.aemeasurable)
+    (fun _ => Measurable.of_discrete.aestronglyMeasurable)
+  simp_rw [Set.inter_comm _ (B _ : Set V)] at h
+  rw [h]
+  exact Finset.prod_congr rfl fun i _ => (hasLaw_ncard_inter (B i) p).integral_comp (f := f i)
+    Measurable.of_discrete.aestronglyMeasurable
+
+/-- The covariance of two functions of a Bernoulli random set on a finite type. -/
+lemma covariance_setBernoulli_eq_sub [Fintype V] (X Y : Set V → ℝ) :
+    cov[X, Y; setBer(Set.univ, p)] = ∫ S, X S * Y S ∂setBer(Set.univ, p) -
+      (∫ S, X S ∂setBer(Set.univ, p)) * ∫ S, Y S ∂setBer(Set.univ, p) :=
+  covariance_eq_sub (memLp_two_of_finite X) (memLp_two_of_finite Y)
+
+/-- The covariance of two sums over the same indices `i`, whose terms depend only on the traces of
+the Bernoulli random set on pairwise disjoint sets `B i`, is the sum of the covariances. -/
+lemma covariance_sum_of_trace [Fintype V] {ι : Type*} {R : Finset ι} {B : ι → Set V}
+    (hB : ∀ i ∈ R, ∀ j ∈ R, i ≠ j → Disjoint (B i) (B j)) {f g : ι → Set V → ℝ}
+    (hf : ∀ i ∈ R, ∀ S, f i (S ∩ B i) = f i S) (hg : ∀ i ∈ R, ∀ S, g i (S ∩ B i) = g i S) :
+    cov[fun S => ∑ i ∈ R, f i S, fun S => ∑ i ∈ R, g i S; setBer(Set.univ, p)] =
+      ∑ i ∈ R, cov[f i, g i; setBer(Set.univ, p)] := by
+  classical
+  rw [covariance_fun_sum_fun_sum' (fun i _ => memLp_two_of_finite _)
+    fun i _ => memLp_two_of_finite _]
+  refine Finset.sum_congr rfl fun i hi => ?_
+  refine Finset.sum_eq_single_of_mem i hi fun j hj hji => ?_
+  have h := (iIndepFun_inter (B := fun l : R => B l.1) (fun l m hlm => hB l.1 l.2 m.1 m.2
+    fun e => hlm (Subtype.ext e)) p).indepFun (i := ⟨i, hi⟩) (j := ⟨j, hj⟩)
+    fun e => hji (congrArg Subtype.val e).symm
+  have h' := h.comp (φ := f i) (ψ := g j) .of_discrete .of_discrete
+  have e1 : f i ∘ (fun S => S ∩ B i) = f i := funext (hf i hi)
+  have e2 : g j ∘ (fun S => S ∩ B j) = g j := funext (hg j hj)
+  rw [e1, e2] at h'
+  exact h'.covariance_eq_zero (memLp_two_of_finite _) (memLp_two_of_finite _)
+
+/-- The expected value over the samples of a sum over the individuals of the sample. -/
+lemma integral_sum_mem [Fintype V] (f : V → ℝ) :
+    ∫ S, ∑ i ∈ (S.toFinite.toFinset : Finset V), f i ∂setBer(Set.univ, p) = p * ∑ i, f i := by
+  classical
+  have h : ∀ S : Set V, ∑ i ∈ (S.toFinite.toFinset : Finset V), f i =
+      ∑ i, {S : Set V | i ∈ S}.indicator 1 S * f i := by
+    intro S
+    simp_rw [Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply, ite_mul, one_mul, zero_mul]
+    rw [← Finset.sum_filter]
+    exact Finset.sum_congr (by ext; simp) fun _ _ => rfl
+  simp_rw [h]
+  rw [integral_finsetSum _ fun i _ => integrable_of_finite' _, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [integral_mul_const, integral_indicator_one .of_discrete, setBernoulli_real_mem]
 
 end ProbabilityTheory

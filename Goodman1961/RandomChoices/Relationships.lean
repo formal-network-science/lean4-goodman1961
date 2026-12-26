@@ -9,9 +9,9 @@ import Mathlib.GroupTheory.Perm.Centralizer
 /-!
 # Section 5: relationships in a population with random choices
 
-Each individual names `k` others chosen at random, without replacement. The expected numbers of cliques
-and of circular relationships, and of their members, their limits for a large population, and a bound for
-the expected number of `s + k` person `s` step `k` direction relationships.
+Each individual names `k` others chosen at random, without replacement. The expected numbers of
+cliques and of circular relationships, and of their members, their limits for a large population,
+and a bound for the expected number of `s + k` person `s` step `k` direction relationships.
 -/
 
 @[expose] public section
@@ -214,7 +214,8 @@ private lemma integral_cliques_aux (hk : k < Fintype.card V) :
   rw [Finset.sum_congr rfl h, Finset.sum_const, Finset.card_powersetCard, Finset.card_univ,
     nsmul_eq_mul, add_comm 1 k]
 
-/-- **Section 5** (`s5:cliques`). The expected number of `k + 1` person cliques, in its two forms. -/
+/-- **Section 5** (`s5:cliques`). The expected number of `k + 1` person cliques, in its two forms.
+-/
 theorem integral_cliques (hk : k < Fintype.card V) :
     ∫ P, (P.numRelationships 1 (1 + k) : ℝ) ∂randomChoices V k =
         Fintype.card V * (((Fintype.card V - 1).choose k : ℝ) ^ k)⁻¹ / (k + 1) ∧
@@ -232,30 +233,13 @@ theorem integral_cliques (hk : k < Fintype.card V) :
   rw [h', pow_succ]
   field_simp
 
-/-- The members of the `g` person relationships are `g` times as many as the relationships. -/
-private lemma card_members (P : Population V k) (s g : ℕ)
-    [DecidablePred fun i : V => ∃ A ∈ P.relationships s g, i ∈ A] :
-    #(Finset.univ.filter fun i : V => ∃ A ∈ P.relationships s g, i ∈ A) =
-      g * P.numRelationships s g := by
-  have h1 := P.mul_numRelationships_add_numOutside s g
-  have h2 := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset V))
-    fun i : V => ∃ A ∈ P.relationships s g, i ∈ A
-  have h3 : P.numOutside s g =
-      #(Finset.univ.filter fun i : V => ¬∃ A ∈ P.relationships s g, i ∈ A) := by
-    rw [Population.numOutside]
-    congr 1
-    ext i
-    simp
-  rw [Finset.card_univ] at h2
-  omega
-
 /-- **Section 5** (`s5:clique-members`). The expected number of individuals who are members of
 `k + 1` person cliques. -/
 theorem integral_clique_members (hk : k < Fintype.card V) :
     ∫ P, (#(Finset.univ.filter fun i : V => ∃ A ∈ P.relationships 1 (1 + k), i ∈ A) : ℝ)
         ∂randomChoices V k =
       Fintype.card V * (((Fintype.card V - 1).choose k : ℝ) ^ k)⁻¹ := by
-  simp_rw [card_members, Nat.cast_mul]
+  simp_rw [Population.card_filter_exists_mem_relationships, Nat.cast_mul]
   rw [integral_const_mul, (integral_cliques hk).1]
   push_cast
   field_simp
@@ -383,8 +367,8 @@ private lemma integral_circles_aux (hs : 1 ≤ s) (hN : 2 ≤ Fintype.card V) :
   push_cast
   ring
 
-/-- **Section 5** (`s5:circles`). The expected number of `s + 1` person circular relationships, in its three
-forms, where `x ^ [s] = x! / (x - s)!`. -/
+/-- **Section 5** (`s5:circles`). The expected number of `s + 1` person circular relationships, in
+its three forms, where `x ^ [s] = x! / (x - s)!`. -/
 theorem integral_circles (hs : 1 ≤ s) (hN : 2 ≤ Fintype.card V) :
     ∫ P, (P.numRelationships s (s + 1) : ℝ) ∂randomChoices V 1 =
         Fintype.card V * (((Fintype.card V - 2).descFactorial (s - 1) : ℝ) /
@@ -412,13 +396,13 @@ theorem integral_circles (hs : 1 ≤ s) (hN : 2 ≤ Fintype.card V) :
   field_simp
   ring
 
-/-- **Section 5** (`s5:circle-members`). The expected number of individuals who are members of `s + 1` person
-circular relationships. -/
+/-- **Section 5** (`s5:circle-members`). The expected number of individuals who are members of
+`s + 1` person circular relationships. -/
 theorem integral_circle_members (hs : 1 ≤ s) (hN : 2 ≤ Fintype.card V) :
     ∫ P, (#(Finset.univ.filter fun i : V => ∃ A ∈ P.relationships s (s + 1), i ∈ A) : ℝ)
         ∂randomChoices V 1 =
       ((Fintype.card V).descFactorial (s + 1) : ℝ) / ((Fintype.card V : ℝ) - 1) ^ (s + 1) := by
-  simp_rw [card_members, Nat.cast_mul]
+  simp_rw [Population.card_filter_exists_mem_relationships, Nat.cast_mul]
   rw [integral_const_mul, (integral_circles hs hN).2.2]
   push_cast
   field_simp
@@ -453,9 +437,9 @@ private lemma tendsto_bound (hs : 1 ≤ s) (hk : 1 < k) :
   gcongr
   exact_mod_cast Nat.choose_le_pow N (s + k)
 
-/-- **Section 5** (`s5:limits`). As `N → ∞`, the expected number of `s + 1` person circular relationships
-approaches `1 / (s + 1)`, the expected number of `k + 1` person cliques approaches zero when `k > 1`, and the
-expected number of two person cliques approaches `1 / 2`. -/
+/-- **Section 5** (`s5:limits`). As `N → ∞`, the expected number of `s + 1` person circular
+relationships approaches `1 / (s + 1)`, the expected number of `k + 1` person cliques approaches
+zero when `k > 1`, and the expected number of two person cliques approaches `1 / 2`. -/
 theorem tendsto_integral_circles_cliques :
     (∀ s : ℕ, 1 ≤ s → Tendsto (fun N : ℕ => ∫ P, (P.numRelationships s (s + 1) : ℝ)
         ∂randomChoices (Fin N) 1) atTop (𝓝 (1 / (s + 1)))) ∧
@@ -488,8 +472,8 @@ theorem tendsto_integral_circles_cliques :
   rw [(integral_cliques (by simpa using hN)).2, Fintype.card_fin]
   simp [add_comm 1 k]
 
-/-- **Section 5** (`s5:bound`). The expected number of `s + k` person `s` step `k` direction relationships is at
-most `C(N, s + k) [C(s + k - 1, k) / C(N - 1, k)] ^ (s + k)`. -/
+/-- **Section 5** (`s5:bound`). The expected number of `s + k` person `s` step `k` direction
+relationships is at most `C(N, s + k) [C(s + k - 1, k) / C(N - 1, k)] ^ (s + k)`. -/
 theorem integral_numRelationships_le (hs : 1 ≤ s) (hk : k < Fintype.card V) :
     ∫ P, (P.numRelationships s (s + k) : ℝ) ∂randomChoices V k ≤
       (Fintype.card V).choose (s + k) *
@@ -511,8 +495,8 @@ theorem integral_numRelationships_le (hs : 1 ≤ s) (hk : k < Fintype.card V) :
   refine (Finset.sum_le_sum h).trans_eq ?_
   rw [Finset.sum_const, Finset.card_powersetCard, Finset.card_univ, nsmul_eq_mul]
 
-/-- **Section 5** (`s5:bound-limit`). When `k > 1`, this bound approaches zero, and so does the expected number
-of `s + k` person `s` step `k` direction relationships. -/
+/-- **Section 5** (`s5:bound-limit`). When `k > 1`, this bound approaches zero, and so does the
+expected number of `s + k` person `s` step `k` direction relationships. -/
 theorem tendsto_integral_numRelationships (hs : 1 ≤ s) (hk : 1 < k) :
     Tendsto (fun N : ℕ => (N.choose (s + k) : ℝ) *
         (((s + k - 1).choose k : ℝ) / (N - 1).choose k) ^ (s + k)) atTop (𝓝 0) ∧

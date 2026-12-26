@@ -6,10 +6,10 @@ public import Goodman1961.General.Interviewed
 /-!
 # Section 4: comparison of samples of `s` and of `s - 1` stages
 
-An `s` stage sample with sampling fraction `p` is compared with an `s - 1` stage sample whose sampling
-fraction `p'` gives the same maximum expected proportion of the population interviewed:
-`(1 - p') ^ (c_{s-1,k} + 1) = (1 - p) ^ (c_{sk} + 1)`. From the second sample, `M_{sk}` is estimated with the
-relationships that have `k + 1` or more individuals in the initial sample.
+An `s` stage sample with sampling fraction `p` is compared with an `s - 1` stage sample whose
+sampling fraction `p'` gives the same maximum expected proportion of the population interviewed:
+`(1 - p') ^ (c_{s-1,k} + 1) = (1 - p) ^ (c_{sk} + 1)`. From the second sample, `M_{sk}` is estimated
+with the relationships that have `k + 1` or more individuals in the initial sample.
 -/
 
 @[expose] public section
@@ -22,8 +22,8 @@ namespace Goodman1961
 variable {V : Type*} [Fintype V] [DecidableEq V] {k s : ℕ} {p p' : I} (P : Population V k)
 
 /-- The paper's `P_{s-1,k} = ∑_{i=0}^{k} C(s + k, i) p' ^ i (1 - p') ^ (s + k - i)`, where
-`p' = p_{s-1,k}`: the probability that at most `k` of the `s + k` individuals of a relationship are in the
-sample. -/
+`p' = p_{s-1,k}`: the probability that at most `k` of the `s + k` individuals of a relationship are
+in the sample. -/
 noncomputable def missProb (s k : ℕ) (p' : I) : ℝ :=
   ∑ i ∈ Finset.range (k + 1), ((s + k).choose i : ℝ) * (p' : ℝ) ^ i * (1 - p') ^ (s + k - i)
 
@@ -31,7 +31,8 @@ noncomputable def missProb (s k : ℕ) (p' : I) : ℝ :=
 noncomputable def compExponent (s k : ℕ) : ℝ :=
   (s + k : ℕ) * ((geomSum (s - 1) k : ℝ) + 1) / ((geomSum s k : ℝ) + 1)
 
-/-- The probability that `k + 1` individuals or more of `s + k` are in the sample is `1 - P_{s-1,k}`. -/
+/-- The probability that `k + 1` individuals or more of `s + k` are in the sample is
+`1 - P_{s-1,k}`. -/
 lemma tailProb_eq_one_sub_missProb (hs : 1 ≤ s) :
     tailProb (s + k) (k + 1) p' = 1 - missProb s k p' :=
   tailProb_eq_one_sub (by omega)
@@ -58,9 +59,10 @@ lemma pow_eq_pow_rpow {q : ℝ} (hq : 0 ≤ q) (n b : ℕ) :
   rw [← Real.rpow_natCast q (b + 1), ← Real.rpow_mul hq, Nat.cast_add_one, mul_div_cancel₀ _ hb,
     Real.rpow_natCast]
 
-/-- **Section 4** (`s4:fraction`). The sampling fraction of the `s - 1` stage sample with the maximum
-expected proportion `f` is `p' = 1 - (1 - f) ^ (1 / (c_{s-1,k} + 1))`. Both samples have the maximum
-expected proportion `f` exactly when `(1 - p') ^ (c_{s-1,k} + 1) = (1 - p) ^ (c_{sk} + 1)`. -/
+/-- **Section 4** (`s4:fraction`). The sampling fraction of the `s - 1` stage sample with the
+maximum expected proportion `f` is `p' = 1 - (1 - f) ^ (1 / (c_{s-1,k} + 1))`. Both samples have the
+maximum expected proportion `f` exactly when `(1 - p') ^ (c_{s-1,k} + 1) = (1 - p) ^ (c_{sk} + 1)`.
+-/
 theorem fraction_iff {f : ℝ} (hf : f = 1 - (1 - (p : ℝ)) ^ (geomSum s k + 1)) :
     ((p' : ℝ) = 1 - (1 - f) ^ (1 / ((geomSum (s - 1) k : ℝ) + 1))) ↔
       (1 - (p' : ℝ)) ^ (geomSum (s - 1) k + 1) = (1 - (p : ℝ)) ^ (geomSum s k + 1) := by
@@ -80,8 +82,8 @@ theorem fraction_iff {f : ℝ} (hf : f = 1 - (1 - (p : ℝ)) ^ (geomSum s k + 1)
     rw [← h, ← h2]; ring
 
 /-- **Section 4** (`s4:w`). In an `s - 1` stage sample with sampling fraction `p'`, the number
-`w_{sk} = w_{s,k,k+1} + ⋯ + w_{s,k,s+k}` of observed relationships with `k + 1` or more individuals in the
-sample has a binomial distribution with expected value `M_{sk} (1 - P_{s-1,k})`. -/
+`w_{sk} = w_{s,k,k+1} + ⋯ + w_{s,k,s+k}` of observed relationships with `k + 1` or more individuals
+in the sample has a binomial distribution with expected value `M_{sk} (1 - P_{s-1,k})`. -/
 theorem hasLaw_w (hs : 1 ≤ s) :
     ∃ r : I, (r : ℝ) = 1 - missProb s k p' ∧
       HasLaw (P.observedAtLeast s (s + k) (s - 1) (k + 1)) Bin(P.numRelationships s (s + k), r)
@@ -93,8 +95,8 @@ theorem hasLaw_w (hs : 1 ≤ s) :
   refine ⟨⟨tailProb (s + k) (k + 1) p', tailProb_mem _ _ _⟩, tailProb_eq_one_sub_missProb hs, h, ?_⟩
   rw [Population.integral_natCast p' h, ← tailProb_eq_one_sub_missProb hs]
 
-/-- **Section 4** (`s4:Mstar`). The estimator `M* = w_{sk} / (1 - P_{s-1,k})` of `M_{sk}` from an `s - 1`
-stage sample is unbiased, with variance `M_{sk} P_{s-1,k} / (1 - P_{s-1,k})`. -/
+/-- **Section 4** (`s4:Mstar`). The estimator `M* = w_{sk} / (1 - P_{s-1,k})` of `M_{sk}` from an
+`s - 1` stage sample is unbiased, with variance `M_{sk} P_{s-1,k} / (1 - P_{s-1,k})`. -/
 theorem integral_variance_Mstar (hp : (0 : ℝ) < p') (hs : 1 ≤ s) :
     ∫ S, (P.observedAtLeast s (s + k) (s - 1) (k + 1) S : ℝ) / (1 - missProb s k p')
         ∂setBer(Set.univ, p') = P.numRelationships s (s + k) ∧
@@ -111,8 +113,9 @@ theorem integral_variance_Mstar (hp : (0 : ℝ) < p') (hs : 1 ≤ s) :
   field_simp
   ring
 
-/-- **Section 4** (`s4:Mstar-mvu`). `M*` has minimum variance among the unbiased estimators of `M_{sk}`
-based on `(w_{s,k,k+1}, …, w_{s,k,s+k})`, when the population characteristics are unknown. -/
+/-- **Section 4** (`s4:Mstar-mvu`). `M*` has minimum variance among the unbiased estimators of
+`M_{sk}` based on `(w_{s,k,k+1}, …, w_{s,k,s+k})`, when the population characteristics are unknown.
+-/
 theorem variance_Mstar_le (hp : (0 : ℝ) < p') (hs : 1 ≤ s) (hk : 1 ≤ k)
     {f : (Finset.Icc (k + 1) (s + k) → ℕ) → ℝ}
     (hf : ∀ (N : ℕ) (Q : Population (Fin N) k),
@@ -125,9 +128,9 @@ theorem variance_Mstar_le (hp : (0 : ℝ) < p') (hs : 1 ≤ s) (hk : 1 ≤ k)
     (by omega) (.inr (by omega)) hf
   rwa [tailProb_eq_one_sub_missProb hs] at h
 
-/-- **Section 4** (`s4:exponents`). The variance of `M̂_{sk}` as a function of the common maximum expected
-proportion `f`, with the exponent `e_{sk} = (s + k) / (c_{sk} + 1)`, and as a function of the sampling
-fraction `p'` of the `s - 1` stage sample, with the exponent `g_{sk}`. -/
+/-- **Section 4** (`s4:exponents`). The variance of `M̂_{sk}` as a function of the common maximum
+expected proportion `f`, with the exponent `e_{sk} = (s + k) / (c_{sk} + 1)`, and as a function of
+the sampling fraction `p'` of the `s - 1` stage sample, with the exponent `g_{sk}`. -/
 theorem variance_Mhat_eq_rpow (hp : (0 : ℝ) < p) (hs : 1 ≤ s) {f : ℝ}
     (hf : f = 1 - (1 - (p : ℝ)) ^ (geomSum s k + 1))
     (h : (1 - (p' : ℝ)) ^ (geomSum (s - 1) k + 1) = (1 - (p : ℝ)) ^ (geomSum s k + 1)) :
@@ -185,15 +188,16 @@ theorem variance_Mstar_sub_variance_Mhat (hp : (0 : ℝ) < p) (hp' : (0 : ℝ) <
   · field_simp
     ring
 
-/-- **Section 4** (`s4:s1-inequality`). The inequality from which the paper derives the case `s = 1`,
-where the sampling fraction `p'` of the sample without stages is less than one. -/
+/-- **Section 4** (`s4:s1-inequality`). The inequality from which the paper derives the case
+`s = 1`, where the sampling fraction `p'` of the sample without stages is less than one. -/
 theorem one_stage_inequality (hk : 1 ≤ k) (hp0 : (0 : ℝ) < p') (hp1 : (p' : ℝ) < 1) :
     (∑ i ∈ Finset.range (k + 1), ((k + 1).choose i : ℝ) * (p' : ℝ) ^ i * (1 - p') ^ (k + 1 - i) -
           (1 - p')) / (1 - p') >
         ∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ) * (p' : ℝ) ^ i * (1 - p') ^ (k - i) - 1 ∧
       ∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ) * (p' : ℝ) ^ i * (1 - p') ^ (k - i) - 1 = 0 := by
   have hq : 0 < 1 - (p' : ℝ) := sub_pos.2 hp1
-  have h0 : ∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ) * (p' : ℝ) ^ i * (1 - p') ^ (k - i) = 1 := by
+  have h0 : ∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ) * (p' : ℝ) ^ i * (1 - p') ^ (k - i) =
+      1 := by
     calc _ = ((p' : ℝ) + (1 - p')) ^ k := by
           rw [add_pow]; exact Finset.sum_congr rfl fun j _ => by ring
       _ = 1 := by simp
@@ -215,8 +219,8 @@ theorem one_stage_inequality (hk : 1 ≤ k) (hp0 : (0 : ℝ) < p') (hp1 : (p' : 
     rw [show k + 1 - k = 1 by omega, Nat.sub_self, pow_zero, mul_one, pow_one]
     gcongr
 
-/-- **Section 4** (`s4:s1`). For `s = 1`, a one stage sample is preferable to a sample without stages for
-the estimation of the number of cliques of `k + 1` persons. -/
+/-- **Section 4** (`s4:s1`). For `s = 1`, a one stage sample is preferable to a sample without
+stages for the estimation of the number of cliques of `k + 1` persons. -/
 theorem variance_Mhat_lt_variance_Mstar_one (hk : 1 ≤ k) (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1)
     (h : 1 - (p' : ℝ) = (1 - (p : ℝ)) ^ (k + 1)) (hM : 1 ≤ P.numRelationships 1 (1 + k)) :
     Var[fun S => (P.observedAtLeast 1 (1 + k) 1 1 S : ℝ) / (1 - (1 - (p : ℝ)) ^ (1 + k));
@@ -247,10 +251,10 @@ theorem variance_Mhat_lt_variance_Mstar_one (hk : 1 ≤ k) (hp0 : (0 : ℝ) < p)
   have h6 : 0 < missProb 1 k p' - (1 - (p' : ℝ)) := sub_pos.2 h1
   positivity
 
-/-- **Section 4** (`s4:negative`). It is not always the case that an `s` stage sample is preferable to a
-comparable `s - 1` stage sample, except when `k = 1` or `s = 1`: for all `s ≥ 2` and `k ≥ 2`, the
-difference of the variances is negative when `p_{s-1,k}` is close enough to one. The paper gives the
-example `s = k = 2`. -/
+/-- **Section 4** (`s4:negative`). It is not always the case that an `s` stage sample is preferable
+to a comparable `s - 1` stage sample, except when `k = 1` or `s = 1`: for all `s ≥ 2` and `k ≥ 2`,
+the difference of the variances is negative when `p_{s-1,k}` is close enough to one. The paper gives
+the example `s = k = 2`. -/
 theorem variance_Mstar_lt_variance_Mhat (hs : 2 ≤ s) (hk : 2 ≤ k) :
     ∃ δ : ℝ, 0 < δ ∧ ∀ p p' : I, (p : ℝ) < 1 → 1 - δ < (p' : ℝ) →
       (1 - (p' : ℝ)) ^ (geomSum (s - 1) k + 1) = (1 - (p : ℝ)) ^ (geomSum s k + 1) →

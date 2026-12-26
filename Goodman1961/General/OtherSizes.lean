@@ -48,27 +48,6 @@ theorem estimate_numRelationships (hp : (0 : ℝ) < p) {d : ℕ} (hd : 1 ≤ d) 
 
 namespace Population
 
-omit [Fintype V] in
-private lemma card_step_le (i : V) (t : ℕ) : #(P.step i t) ≤ k ^ t := by
-  induction t with
-  | zero => simp
-  | succ t ih =>
-    calc #(P.step i (t + 1)) ≤ ∑ u ∈ P.step i t, #(P.names u) := Finset.card_biUnion_le
-      _ = #(P.step i t) * k := by simp [P.card_names]
-      _ ≤ k ^ (t + 1) := by rw [pow_succ]; exact Nat.mul_le_mul_right k ih
-
-omit [Fintype V] in
-/-- Those within `s` steps are at most `1 + k + ⋯ + k ^ s`. -/
-private lemma card_within_le (i : V) (s : ℕ) : #(P.within s i) ≤ 1 + geomSum s k := by
-  calc #(P.within s i) ≤ ∑ t ∈ Finset.range (s + 1), #(P.step i t) := Finset.card_biUnion_le
-    _ ≤ ∑ t ∈ Finset.range (s + 1), k ^ t := Finset.sum_le_sum fun t _ => P.card_step_le i t
-    _ = 1 + geomSum s k := by
-      induction s with
-      | zero => simp [geomSum]
-      | succ s ih =>
-        rw [Finset.sum_range_succ, ih, geomSum, geomSum, Finset.sum_Icc_succ_top (by omega),
-          add_assoc]
-
 variable {P} {A : Finset V}
 
 omit [Fintype V] in
@@ -175,7 +154,7 @@ theorem card_relationship_le {A : Finset V} (hA : A ∈ P.relationships s g) (hs
   obtain ⟨hg, hrel⟩ := Population.mem_relationships.1 hA
   obtain ⟨i, hi⟩ := hne
   rw [← hg, ← hrel i hi]
-  exact P.card_within_le i s
+  exact P.card_within_le s i
 
 /-- **Section 4** (`s4:g-bound-not-attained`). The upper bound `1 + c_{sk}` is not attainable for
 some values of `s` and `k`: no population has a relationship of two steps and two directions with
@@ -227,9 +206,9 @@ theorem not_exists_relationship_two_two (N : ℕ) (P : Population (Fin N) 2) :
   rw [h6] at h4
   exact absurd h4 (by decide)
 
-/-- **Section 4** (`s4:g-one`). From the bounds on `g`: for `s = 1` every relationship has `g = 1 + k`
-individuals, and for `k = 1` it has at most `1 + s`. Thus `M_{skg} = M_{g-k,k}` for all `g` between
-`1 + k` and `1 + c_{sk}` when `s = 1` or `k = 1`. -/
+/-- **Section 4** (`s4:g-one`). From the bounds on `g`: for `s = 1` every relationship has
+`g = 1 + k` individuals, and for `k = 1` it has at most `1 + s`. Thus `M_{skg} = M_{g-k,k}` for all
+`g` between `1 + k` and `1 + c_{sk}` when `s = 1` or `k = 1`. -/
 theorem relationships_eq_of_one (hs : 1 ≤ s) (h : s = 1 ∨ k = 1) (hg : 1 + k ≤ g)
     (hgc : g ≤ 1 + geomSum s k) :
     (∀ A ∈ P.relationships s g, A.Nonempty → (s = 1 → g = 1 + k) ∧ (k = 1 → g ≤ 1 + s)) ∧

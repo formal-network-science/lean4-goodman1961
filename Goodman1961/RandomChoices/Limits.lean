@@ -1,14 +1,18 @@
 module
 
 public import Goodman1961.RandomChoices.Influence
+public import Goodman1961.Basic.Analysis.Series
+public import Goodman1961.Basic.Probability.VarianceBounds
+public import Goodman1961.Basic.Probability.UniformOn
 public import Mathlib.Probability.Distributions.Poisson.PoissonLimitThm
 
 /-!
 # Section 5: large populations with random choices
 
-As `N → ∞`, the expected proportions `Pr_k{i₁, …, i_s}` approach products of Poisson probabilities, the
-proportions converge in probability to these limits, and the proportion of the population interviewed
-converges in probability to `I_s`, where `I_0 = p` and `I_s = 1 - (1 - p) exp (-k I_{s-1})`.
+As `N → ∞`, the expected proportions `Pr_k{i₁, …, i_s}` approach products of Poisson probabilities,
+the proportions converge in probability to these limits, and the proportion of the population
+interviewed converges in probability to `I_s`, where `I_0 = p` and
+`I_s = 1 - (1 - p) exp (-k I_{s-1})`.
 
 Convergence in probability is for random variables on different spaces, one for each `N`: the
 probability of a deviation of `ε` or more tends to zero.
@@ -23,8 +27,8 @@ namespace Goodman1961
 
 variable {k s : ℕ} {p : I}
 
-/-- **Section 5** (`s5:prop1-limit`). The expected proportion of the population interviewed when a one stage
-`k` name sample is drawn approaches `1 - (1 - p) e ^ (-p k)` as `N → ∞`. -/
+/-- **Section 5** (`s5:prop1-limit`). The expected proportion of the population interviewed when a
+one stage `k` name sample is drawn approaches `1 - (1 - p) e ^ (-p k)` as `N → ∞`. -/
 theorem tendsto_integral_proportion_one_stage (k : ℕ) (p : I) :
     Tendsto (fun N : ℕ => ∫ P, ∫ S, ((P.interviewed S 1).ncard : ℝ) / N ∂setBer(Set.univ, p)
       ∂randomChoices (Fin N) k) atTop (𝓝 (1 - (1 - p) * Real.exp (-(p * k)))) := by
@@ -37,9 +41,10 @@ theorem tendsto_integral_proportion_one_stage (k : ℕ) (p : I) :
   rw [h, Function.comp_apply, Nat.cast_sub (by omega : 1 ≤ N), Nat.cast_one, neg_div,
     ← sub_eq_add_neg]
 
-/-- The limit `Pr_k^∞{i₁, …, i_s} = e ^ (-k (1 + i*)) k ^ i₁ (k i₁) ^ i₂ ⋯ (k i_{s-1}) ^ i_s / (i₁! ⋯ i_s!)`, with
-`i* = i₁ + ⋯ + i_{s-1}`, as a product of Poisson probabilities: `i₁` has mean `k`, and `i_{t+1}` has mean
-`k i_t`. -/
+/-- The limit
+`Pr_k^∞{i₁, …, i_s} = e ^ (-k (1 + i*)) k ^ i₁ (k i₁) ^ i₂ ⋯ (k i_{s-1}) ^ i_s / (i₁! ⋯ i_s!)`, with
+`i* = i₁ + ⋯ + i_{s-1}`, as a product of Poisson probabilities: `i₁` has mean `k`, and `i_{t+1}` has
+mean `k i_t`. -/
 noncomputable def PrkLimit (k : ℕ) : (s : ℕ) → (Fin s → ℕ) → ℝ
   | 0, _ => 1
   | 1, m => (k : ℝ) ^ m 0 * Real.exp (-k) / (m 0)!
@@ -47,8 +52,8 @@ noncomputable def PrkLimit (k : ℕ) : (s : ℕ) → (Fin s → ℕ) → ℝ
       (((k : ℝ) * m (Fin.last s).castSucc) ^ m (Fin.last (s + 1)) *
         Real.exp (-(k * m (Fin.last s).castSucc)) / (m (Fin.last (s + 1)))!)
 
-/-- **Section 5** (`s5:Pr-limit-form`). The paper's closed form of the limit, for `s ≥ 1`: here `m 0 = i₁`,
-and the product runs over the pairs of consecutive steps. -/
+/-- **Section 5** (`s5:Pr-limit-form`). The paper's closed form of the limit, for `s ≥ 1`: here
+`m 0 = i₁`, and the product runs over the pairs of consecutive steps. -/
 theorem PrkLimit_eq (k s : ℕ) (m : Fin (s + 1) → ℕ) :
     PrkLimit k (s + 1) m =
       Real.exp (-(k * (1 + ∑ t : Fin s, (m t.castSucc : ℝ)))) * (k : ℝ) ^ m 0 *
@@ -144,9 +149,9 @@ private lemma tendsto_factor (k a i m : ℕ) :
   rw [sub_sub_cancel, show N - 1 - (a + i) + 1 + (a + i) = N by omega,
     show N - 1 - (a + i) - m = N - 1 - (a + i + m) by omega]
 
-/-- **Section 5** (`s5:Pr-limit`). As `N → ∞`, `Pr_k{i₁, …, i_s}` approaches `Pr_k^∞{i₁, …, i_s}`. For `s = 1`,
-the number of individuals who name an individual drawn at random has in the limit a Poisson distribution
-with mean `k`. -/
+/-- **Section 5** (`s5:Pr-limit`). As `N → ∞`, `Pr_k{i₁, …, i_s}` approaches `Pr_k^∞{i₁, …, i_s}`.
+For `s = 1`, the number of individuals who name an individual drawn at random has in the limit a
+Poisson distribution with mean `k`. -/
 theorem tendsto_Prk (k s : ℕ) (m : Fin s → ℕ) :
     Tendsto (fun N : ℕ => Prk N k s m) atTop (𝓝 (PrkLimit k s m)) := by
   induction s with
@@ -171,172 +176,13 @@ theorem tendsto_Prk (k s : ℕ) (m : Fin s → ℕ) :
 
 section Variance
 
-/-- If the conditional variances on the second factor of a product are at most `A`, and the variance
-of the conditional mean is at most `B`, the variance is at most `A + B`. -/
-private lemma variance_prod_le {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    {μ : Measure α} {ν : Measure β} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-    {g : α × β → ℝ} (hg : Measurable g) {C : ℝ} (hC : ∀ x, |g x| ≤ C) {A B : ℝ}
-    (hA : ∀ a, Var[fun b => g (a, b); ν] ≤ A) (hB : Var[fun a => ∫ b, g (a, b) ∂ν; μ] ≤ B) :
-    Var[g; μ.prod ν] ≤ A + B := by
-  have hF : StronglyMeasurable fun a => ∫ b, g (a, b) ∂ν :=
-    hg.stronglyMeasurable.integral_prod_right'
-  have hF2 : StronglyMeasurable fun a => ∫ b, g (a, b) ^ 2 ∂ν :=
-    (hg.pow_const 2).stronglyMeasurable.integral_prod_right'
-  have hC0 : ∀ x, |g x ^ 2| ≤ C ^ 2 := fun x => by
-    rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hC x) 2
-  have hFC : ∀ a, |∫ b, g (a, b) ∂ν| ≤ C := fun a => by
-    simpa using norm_integral_le_of_norm_le_const (μ := ν) (f := fun b => g (a, b)) (C := C)
-      (.of_forall fun b => hC (a, b))
-  have hF2C : ∀ a, |∫ b, g (a, b) ^ 2 ∂ν| ≤ C ^ 2 := fun a => by
-    simpa using norm_integral_le_of_norm_le_const (μ := ν) (f := fun b => g (a, b) ^ 2)
-      (C := C ^ 2) (.of_forall fun b => hC0 (a, b))
-  have hL : MemLp g 2 (μ.prod ν) := .of_bound hg.aestronglyMeasurable C (.of_forall hC)
-  have hLa : ∀ a, MemLp (fun b => g (a, b)) 2 ν := fun a =>
-    .of_bound (hg.comp measurable_prodMk_left).aestronglyMeasurable C
-      (.of_forall fun b => hC (a, b))
-  have hLF : MemLp (fun a => ∫ b, g (a, b) ∂ν) 2 μ :=
-    .of_bound hF.aestronglyMeasurable C (.of_forall hFC)
-  have h1 : ∫ x, g x ^ 2 ∂μ.prod ν = ∫ a, ∫ b, g (a, b) ^ 2 ∂ν ∂μ :=
-    integral_prod _ (.of_bound (hg.pow_const 2).aestronglyMeasurable (C ^ 2) (.of_forall hC0))
-  have h2 : ∫ x, g x ∂μ.prod ν = ∫ a, ∫ b, g (a, b) ∂ν ∂μ :=
-    integral_prod _ (hL.integrable one_le_two)
-  have h3 : ∫ a, ∫ b, g (a, b) ^ 2 ∂ν ∂μ ≤ ∫ a, (A + (∫ b, g (a, b) ∂ν) ^ 2) ∂μ := by
-    refine integral_mono (.of_bound hF2.aestronglyMeasurable (C ^ 2) (.of_forall hF2C))
-      ((integrable_const A).add hLF.integrable_sq) fun a => ?_
-    have h := hA a
-    rw [variance_eq_sub (hLa a)] at h
-    simp only [Pi.pow_apply] at h
-    simp only
-    linarith
-  rw [integral_add (integrable_const A) hLF.integrable_sq] at h3
-  simp only [integral_const, probReal_univ, one_smul] at h3
-  rw [variance_eq_sub hLF] at hB
-  rw [variance_eq_sub hL]
-  simp only [Pi.pow_apply] at hB ⊢
-  rw [h1, h2]
-  linarith
-
-/-- **The Efron–Stein inequality** in its form for bounded differences: if a function of independent
-variables changes by at most `c i` when the `i`th variable is changed, its variance is at most
-`∑ i, c i ^ 2`. -/
-private lemma variance_pi_le {n : ℕ} {Ω : Fin n → Type*} [∀ i, MeasurableSpace (Ω i)]
-    (μ : ∀ i, Measure (Ω i)) [∀ i, IsProbabilityMeasure (μ i)] {f : (∀ i, Ω i) → ℝ}
-    (hf : Measurable f) {C : ℝ} (hC : ∀ x, |f x| ≤ C) {c : Fin n → ℝ}
-    (hc : ∀ i x a, |f (Function.update x i a) - f x| ≤ c i) :
-    Var[f; Measure.pi μ] ≤ ∑ i, c i ^ 2 := by
-  induction n with
-  | zero =>
-    have h : f = fun _ => f default := by ext x; rw [Subsingleton.elim x default]
-    rw [h, variance_eq_sub (memLp_const _)]
-    simp
-  | succ n ih =>
-    let e := MeasurableEquiv.piFinSuccAbove Ω 0
-    have he : MeasurePreserving e (Measure.pi μ)
-        ((μ 0).prod (Measure.pi fun i => μ (Fin.succAbove 0 i))) :=
-      measurePreserving_piFinSuccAbove μ 0
-    have h1 : ∀ a a' y, e.symm (a', y) = Function.update (e.symm (a, y)) 0 a' := fun a a' y => by
-      exact (Fin.update_insertNth 0 a a' y).symm
-    have h2 : ∀ a y i b, e.symm (a, Function.update y i b) =
-        Function.update (e.symm (a, y)) (Fin.succAbove 0 i) b := fun a y i b => by
-      simp only [e, MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv, Equiv.coe_fn_mk]
-      exact Fin.insertNth_update ..
-    rw [← he.symm.variance_fun_comp hf.aemeasurable, Fin.sum_univ_succAbove _ 0,
-      add_comm (c 0 ^ 2)]
-    refine variance_prod_le (hf.comp e.symm.measurable) (fun x => hC _) (fun a => ?_) ?_
-    · refine ih (fun i => μ (Fin.succAbove 0 i)) (by fun_prop) (fun x => hC _) fun i y b => ?_
-      rw [h2]
-      exact hc _ _ _
-    · have hne : Nonempty (Ω 0) := nonempty_of_isProbabilityMeasure (μ 0)
-      obtain ⟨a₀⟩ := hne
-      have hint : ∀ a, Integrable (fun y => f (e.symm (a, y)))
-          (Measure.pi fun i => μ (Fin.succAbove 0 i)) := fun a =>
-        .of_bound (hf.comp (e.symm.measurable.comp measurable_prodMk_left)).aestronglyMeasurable C
-          (.of_forall fun y => hC _)
-      have h3 : ∀ a, |∫ y, f (e.symm (a, y)) ∂(Measure.pi fun i => μ (Fin.succAbove 0 i)) -
-          ∫ y, f (e.symm (a₀, y)) ∂(Measure.pi fun i => μ (Fin.succAbove 0 i))| ≤ c 0 := fun a => by
-        rw [← integral_sub (hint a) (hint a₀)]
-        have := norm_integral_le_of_norm_le_const
-          (μ := Measure.pi fun i => μ (Fin.succAbove 0 i)) (C := c 0)
-          (f := fun y => f (e.symm (a, y)) - f (e.symm (a₀, y))) (.of_forall fun y => by
-            rw [h1 a₀ a]; exact hc _ _ _)
-        rwa [probReal_univ, mul_one] at this
-      set F := fun a => ∫ y, f (e.symm (a, y)) ∂(Measure.pi fun i => μ (Fin.succAbove 0 i))
-      have hF : Measurable F :=
-        (hf.comp e.symm.measurable).stronglyMeasurable.integral_prod_right'.measurable
-      refine (variance_le_sq_of_bounded (a := F a₀ - c 0) (b := F a₀ + c 0) (.of_forall fun a => ?_)
-        hF.aemeasurable).trans_eq (by ring)
-      have := abs_le.1 (h3 a)
-      exact ⟨by linarith [this.1], by linarith [this.2]⟩
-
-/-- **Chebyshev's inequality** for a sequence of variables: if the means converge to `l` and the
-variances to zero, the probability of a deviation of `ε` or more from `l` approaches zero. -/
-private lemma tendsto_real_abs_sub_ge {Ω : ℕ → Type*} [∀ N, MeasurableSpace (Ω N)]
-    {μ : ∀ N, Measure (Ω N)} {X : ∀ N, Ω N → ℝ} {l : ℝ} {v : ℕ → ℝ}
-    (hμ : ∀ᶠ N in atTop, IsProbabilityMeasure (μ N)) (hX : ∀ᶠ N in atTop, MemLp (X N) 2 (μ N))
-    (hm : Tendsto (fun N => ∫ ω, X N ω ∂μ N) atTop (𝓝 l))
-    (hv : ∀ᶠ N in atTop, Var[X N; μ N] ≤ v N) (hv0 : Tendsto v atTop (𝓝 0)) {ε : ℝ} (hε : 0 < ε) :
-    Tendsto (fun N => (μ N).real {ω | ε ≤ |X N ω - l|}) atTop (𝓝 0) := by
-  have h0 : Tendsto (fun N => v N / (ε / 2) ^ 2) atTop (𝓝 0) := by simpa using hv0.div_const _
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h0
-    (.of_forall fun N => measureReal_nonneg) ?_
-  have hclose : ∀ᶠ N in atTop, |∫ ω, X N ω ∂μ N - l| < ε / 2 := by
-    have := Metric.tendsto_nhds.1 hm (ε / 2) (by positivity)
-    simpa [Real.dist_eq] using this
-  filter_upwards [hμ, hX, hv, hclose] with N h1 h2 h3 h4
-  have h5 : (μ N).real {ω | ε / 2 ≤ |X N ω - ∫ ω, X N ω ∂μ N|} ≤ Var[X N; μ N] / (ε / 2) ^ 2 :=
-    ENNReal.toReal_le_of_le_ofReal (by have := variance_nonneg (X N) (μ N); positivity)
-      (meas_ge_le_variance_div_sq h2 (by positivity))
-  refine (measureReal_mono fun ω hω => ?_).trans (h5.trans (by gcongr))
-  simp only [Set.mem_ofPred_eq] at hω ⊢
-  have := abs_sub_le (X N ω) (∫ ω, X N ω ∂μ N) l
-  linarith
-
 end Variance
 
 section Sums
 
-/-- Fatou's lemma for sums of nonnegative terms that converge one by one. -/
-private lemma eventually_lt_sum {ι : Type*} {S : ℕ → Finset ι} (hS : ∀ i, ∀ᶠ N in atTop, i ∈ S N)
-    {b : ℕ → ι → ℝ} {b' : ι → ℝ} {B : ℝ} (h0 : ∀ᶠ N in atTop, ∀ i, 0 ≤ b N i)
-    (hb : ∀ i, Tendsto (fun N => b N i) atTop (𝓝 (b' i))) (hB : HasSum b' B) {B' : ℝ}
-    (hB' : B' < B) : ∀ᶠ N in atTop, B' < ∑ i ∈ S N, b N i := by
-  obtain ⟨F, hF⟩ := ((hB.eventually (lt_mem_nhds hB'))).exists
-  have h1 : ∀ᶠ N in atTop, B' < ∑ i ∈ F, b N i :=
-    (tendsto_finsetSum F fun i _ => hb i).eventually (lt_mem_nhds hF)
-  have h2 : ∀ᶠ N in atTop, F ⊆ S N := (Filter.eventually_all_finset F).2 fun i _ => hS i
-  filter_upwards [h0, h1, h2] with N h0 h1 h2
-  exact h1.trans_le (Finset.sum_le_sum_of_subset_of_nonneg h2 fun i _ _ => h0 i)
-
 end Sums
 
-private lemma geomSum_succ (s k : ℕ) : geomSum (s + 1) k = geomSum s k + k ^ (s + 1) := by
-  rw [geomSum, Finset.sum_Icc_succ_top (by omega), ← geomSum]
-
-private lemma geomSum_succ' (s k : ℕ) : geomSum (s + 1) k = k * (geomSum s k + 1) := by
-  induction s with
-  | zero => simp [geomSum]
-  | succ s ih =>
-    rw [geomSum_succ, ih, pow_succ' k (s + 1), ← mul_add, add_right_comm, ← geomSum_succ, ← ih]
-
 section Changes
-
-/-- If two properties agree outside `D`, the numbers of individuals who have them differ by at most
-the number of individuals of `D`. -/
-private lemma abs_card_filter_sub_le {V : Type*} [Fintype V] [DecidableEq V] {A B : V → Prop}
-    [DecidablePred A] [DecidablePred B] {D : Finset V} (h : ∀ i ∉ D, (A i ↔ B i)) :
-    |(#(Finset.univ.filter A) : ℝ) - #(Finset.univ.filter B)| ≤ #D := by
-  have key : ∀ (A B : V → Prop) [DecidablePred A] [DecidablePred B], (∀ i ∉ D, (A i ↔ B i)) →
-      (#(Finset.univ.filter A) : ℝ) ≤ #(Finset.univ.filter B) + #D := by
-    intro A B _ _ h
-    have h1 : Finset.univ.filter A ⊆ Finset.univ.filter B ∪ D := fun i hi => by
-      by_cases hD : i ∈ D
-      · exact Finset.mem_union_right _ hD
-      · simpa [hD, ← h i hD] using hi
-    exact_mod_cast (Finset.card_le_card h1).trans (Finset.card_union_le _ _)
-  rw [abs_le]
-  constructor
-  · linarith [key B A fun i hi => (h i hi).symm]
-  · linarith [key A B h]
 
 open Classical in
 private lemma ncard_eq_card_filter {V : Type*} [Fintype V] (S : Set V) :
@@ -346,22 +192,6 @@ private lemma ncard_eq_card_filter {V : Type*} [Fintype V] (S : Set V) :
   ext; simp
 
 variable {V : Type*} [DecidableEq V] (P P' : Population V k)
-
-private lemma card_step_le (i : V) (t : ℕ) : #(P.step i t) ≤ k ^ t := by
-  induction t with
-  | zero => simp
-  | succ t ih =>
-    rw [pow_succ]
-    refine (Finset.card_biUnion_le_card_mul _ _ k fun u _ => (P.card_names u).le).trans ?_
-    gcongr
-
-/-- At most `1 + c_{sk}` individuals are within `s` steps of an individual. -/
-private lemma card_within_le (s : ℕ) (i : V) : #(P.within s i) ≤ 1 + geomSum s k := by
-  induction s with
-  | zero => simp [geomSum]
-  | succ s ih =>
-    rw [P.within_succ, geomSum_succ, ← add_assoc]
-    exact (Finset.card_union_le _ _).trans (Nat.add_le_add ih (card_step_le P i _))
 
 private lemma step_succ_front (u : V) (t : ℕ) :
     P.step u (t + 1) = (P.names u).biUnion fun v => P.step v t := by
@@ -458,7 +288,7 @@ private lemma abs_profileProportion_sub_le {j : V} (h : ∀ u, u ≠ j → P.nam
     refine forall_congr' fun t => ?_
     rw [Population.minusStep, Population.minusStep, minusSteps_eq_of_change h hi.1 hi.2 (by omega)]
   · have h1 := (Finset.card_union_le (P.within s j) (P'.within s j)).trans
-      (Nat.add_le_add (card_within_le P s j) (card_within_le P' s j))
+      (Nat.add_le_add (P.card_within_le s j) (P'.card_within_le s j))
     rw [two_mul]
     exact_mod_cast h1
 
@@ -478,7 +308,7 @@ private lemma abs_interviewed_sub_le {j : V} (h : ∀ u, u ≠ j → P.names u =
     exact exists_congr fun u => and_congr_right fun _ =>
       mem_within_iff_of_change h hi.1 hi.2 le_rfl u
   · have h1 := (Finset.card_union_le (P.within s j) (P'.within s j)).trans
-      (Nat.add_le_add (card_within_le P s j) (card_within_le P' s j))
+      (Nat.add_le_add (P.card_within_le s j) (P'.card_within_le s j))
     rw [two_mul]
     exact_mod_cast h1
 
@@ -497,7 +327,7 @@ private lemma abs_interviewed_sub_le' {j : V} {S S' : Set V} (h : ∀ u, u ≠ j
     by_cases hu : u = j
     · subst hu; exact iff_of_false (fun h => hi h.2) fun h => hi h.2
     · rw [h u hu]
-  · exact_mod_cast card_within_le P s j
+  · exact_mod_cast P.card_within_le s j
 
 end Changes
 
@@ -521,15 +351,6 @@ private lemma ncard_choices {V : Type*} [Fintype V] [DecidableEq V] (k : ℕ) (i
     simp
   rw [h, Set.ncard_coe_finset, Finset.card_powersetCard,
     Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ]
-
-private lemma uniformOn_real {Ω : Type*} [Finite Ω] [MeasurableSpace Ω] [MeasurableSingletonClass Ω]
-    (s t : Set Ω) : (uniformOn s).real t = ((s ∩ t).ncard : ℝ) / s.ncard := by
-  classical
-  have := Fintype.ofFinite Ω
-  have h := uniformOn_apply_finset (s := s.toFinset) (t := t.toFinset)
-  rw [Set.coe_toFinset, Set.coe_toFinset] at h
-  rw [measureReal_def, h, ENNReal.toReal_div, ENNReal.toReal_natCast, ENNReal.toReal_natCast,
-    ← Set.toFinset_inter, ← Set.ncard_eq_toFinset_card', ← Set.ncard_eq_toFinset_card']
 
 /-- Under the naming at random, the variance of a function that changes by at most `c` when one
 individual changes the names he gives is at most `N c ^ 2`. -/
@@ -627,44 +448,6 @@ private lemma PrkLimit_nonneg (k s : ℕ) (m : Fin s → ℕ) : 0 ≤ PrkLimit k
   | succ s ih =>
     rw [← Fin.snoc_init_self m, PrkLimit_succ]
     exact mul_nonneg (ih _) (by positivity)
-
-/-- Summation over the last coordinate first, for a function with nonnegative values. -/
-private lemma hasSum_snoc {f : (Fin (s + 1) → ℕ) → ℝ} (h0 : ∀ m, 0 ≤ f m) {F : (Fin s → ℕ) → ℝ}
-    {a : ℝ} (h1 : ∀ m, HasSum (fun i => f (Fin.snoc (α := fun _ => ℕ) m i)) (F m))
-    (h2 : HasSum F a) : HasSum f a := by
-  let e : (Fin s → ℕ) × ℕ ≃ (Fin (s + 1) → ℕ) :=
-    (Equiv.prodComm _ _).trans (Fin.snocEquiv fun _ => ℕ)
-  rw [← e.hasSum_iff]
-  have hs : Summable (f ∘ e) := by
-    refine (summable_prod_of_nonneg fun x => h0 _).2 ⟨fun m => (h1 m).summable, ?_⟩
-    exact h2.summable.congr fun m => (h1 m).tsum_eq.symm
-  have h3 := hs.hasSum.prod_fiberwise h1
-  rw [← h3.unique h2]
-  exact hs.hasSum
-
-/-- The generating function of the Poisson distribution. -/
-private lemma hasSum_pow_poisson (r w : ℝ) :
-    HasSum (fun i : ℕ => w ^ i * (r ^ i * Real.exp (-r) / i !)) (Real.exp (-(r * (1 - w)))) := by
-  have h := (NormedSpace.expSeries_div_hasSum_exp (r * w)).mul_right (Real.exp (-r))
-  rw [← Real.exp_eq_exp_ℝ, ← Real.exp_add] at h
-  convert h using 1
-  · ext i; rw [mul_pow]; ring
-  · congr 1; ring
-
-/-- The mean of the Poisson distribution. -/
-private lemma hasSum_mul_poisson (r : ℝ) :
-    HasSum (fun i : ℕ => (i : ℝ) * (r ^ i * Real.exp (-r) / i !)) r := by
-  rw [← hasSum_nat_add_iff' 1]
-  have h := (hasSum_pow_poisson r 1).mul_left r
-  simp only [one_pow, one_mul, sub_self, mul_zero, neg_zero, Real.exp_zero, mul_one] at h
-  convert h using 1
-  · ext i
-    have h1 : ((i + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-    rw [Nat.factorial_succ]
-    push_cast at h1 ⊢
-    field_simp
-    ring
-  · simp
 
 /-- The generating function of the limits `Pr_k^∞{i₁, …, i_s}`, in which the last coordinate has a
 weight `w` of its own. -/
@@ -771,13 +554,6 @@ private lemma influenceProportion_eq_zero (P : Population V k) (s : ℕ) {i : �
   rw [← hv] at hi
   exact absurd h (not_lt.2 hi)
 
-private lemma profileProportion_eq_zero (P : Population V k) (s : ℕ) {m : Fin s → ℕ}
-    (hm : Fintype.card V ≤ ∑ t, m t) : P.profileProportion s m = 0 := by
-  refine le_antisymm ?_ (profileProportion_nonneg P s m)
-  rw [← influenceProportion_eq_zero P s hm, ← sum_profileProportion]
-  exact Finset.single_le_sum (fun m _ => profileProportion_nonneg P s m)
-    (Finset.mem_piAntidiag.2 ⟨rfl, by simp⟩)
-
 /-- The mean over the individuals of a function of the influence score, by profiles and by
 scores. -/
 private lemma sum_mul_profileProportion (P : Population V k) (s : ℕ) (g : ℕ → ℝ) :
@@ -790,7 +566,7 @@ private lemma sum_mul_profileProportion (P : Population V k) (s : ℕ) (g : ℕ 
       ∑ m ∈ Fintype.piFinset fun _ : Fin s => Finset.range (Fintype.card V),
         g (∑ t, m t) * P.profileProportion s m := by
     refine Finset.sum_subset (Finset.filter_subset _ _) fun m hm hm' => ?_
-    rw [profileProportion_eq_zero P s, mul_zero]
+    rw [P.profileProportion_eq_zero, mul_zero]
     by_contra! h
     exact hm' (Finset.mem_filter.2 ⟨hm, h⟩)
   rw [← h1, ← Finset.sum_fiberwise_of_maps_to (g := fun m : Fin s → ℕ => ∑ t, m t)
@@ -897,11 +673,12 @@ private lemma tendsto_integral_proportion (k s : ℕ) (p : I) :
 
 end Convergence
 
-/-- **Section 5** (`s5:conv-b`). `b_k(i₁, …, i_s)` converges in probability to `Pr_k^∞{i₁, …, i_s}`. -/
+/-- **Section 5** (`s5:conv-b`). `b_k(i₁, …, i_s)` converges in probability to `Pr_k^∞{i₁, …, i_s}`.
+-/
 theorem profileProportion_tendsto (k s : ℕ) (m : Fin s → ℕ) {ε : ℝ} (hε : 0 < ε) :
     Tendsto (fun N : ℕ => (randomChoices (Fin N) k).real
       {P | ε ≤ |P.profileProportion s m - PrkLimit k s m|}) atTop (𝓝 0) := by
-  refine tendsto_real_abs_sub_ge (X := fun N P => P.profileProportion s m)
+  refine tendsto_measureReal_abs_sub_ge (X := fun N P => P.profileProportion s m)
     (eventually_isProbabilityMeasure k) ?_ ?_ ?_
     (tendsto_natCast_mul_div_sq (2 * (1 + geomSum s k))) hε
   · filter_upwards [eventually_isProbabilityMeasure k] with N hN
@@ -922,7 +699,8 @@ theorem mean_influence_tendsto (k s : ℕ) :
           ((∑ t, m t : ℕ) : ℝ) * P.profileProportion s m =
         ∑ i ∈ Finset.range N, i * P.influenceProportion s i) ∧
     ∀ ε : ℝ, 0 < ε → Tendsto (fun N : ℕ => (randomChoices (Fin N) k).real
-      {P | ε ≤ |∑ i ∈ Finset.range N, i * P.influenceProportion s i - geomSum s k|}) atTop (𝓝 0) := by
+      {P | ε ≤ |∑ i ∈ Finset.range N, i * P.influenceProportion s i - geomSum s k|}) atTop
+        (𝓝 0) := by
   refine ⟨fun N P => ?_, fun ε hε => ?_⟩
   · simpa using sum_mul_profileProportion P s fun i => (i : ℝ)
   have hle : ∀ (N : ℕ) (P : Population (Fin N) k),
@@ -960,8 +738,8 @@ theorem mean_influence_tendsto (k s : ℕ) :
   rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (hle N P))]
 
 /-- **Section 5** (`s5:Is-sum`). The limit of the proportion interviewed is
-`1 - (1 - p) ∑ (1 - p) ^ (i₁ + ⋯ + i_s) Pr_k^∞{i₁, …, i_s}`, where the sum is over all `i₁, …, i_s`, and it is
-given by the recursion for `I_s`. -/
+`1 - (1 - p) ∑ (1 - p) ^ (i₁ + ⋯ + i_s) Pr_k^∞{i₁, …, i_s}`, where the sum is over all `i₁, …, i_s`,
+and it is given by the recursion for `I_s`. -/
 theorem limitProportion_eq_tsum (k s : ℕ) (p : I) :
     Summable (fun m : Fin s → ℕ => (1 - (p : ℝ)) ^ (∑ t, m t) * PrkLimit k s m) ∧
       limitProportion k p s =
@@ -969,16 +747,16 @@ theorem limitProportion_eq_tsum (k s : ℕ) (p : I) :
   have h := hasSum_limitProportion k s p
   exact ⟨h.summable, by rw [h.tsum_eq, limitProportion_eq_iterate]⟩
 
-/-- **Section 5** (`s5:conv-prop`). The proportion of the population interviewed in an `s` stage `k` name
-snowball sample converges in probability to `I_s`, when the choices are random and the initial sample is
-binomial and independent of them. -/
+/-- **Section 5** (`s5:conv-prop`). The proportion of the population interviewed in an `s` stage `k`
+name snowball sample converges in probability to `I_s`, when the choices are random and the initial
+sample is binomial and independent of them. -/
 theorem proportion_interviewed_tendsto (k s : ℕ) (p : I) {ε : ℝ} (hε : 0 < ε) :
     Tendsto (fun N : ℕ => ((randomChoices (Fin N) k).prod setBer((Set.univ : Set (Fin N)), p)).real
       {x | ε ≤ |((x.1.interviewed x.2 s).ncard : ℝ) / N - limitProportion k p s|}) atTop (𝓝 0) := by
   have hv0 := (tendsto_natCast_mul_div_sq (1 + geomSum s k)).add
     (tendsto_natCast_mul_div_sq (2 * (1 + geomSum s k)))
   rw [add_zero] at hv0
-  refine tendsto_real_abs_sub_ge
+  refine tendsto_measureReal_abs_sub_ge
     (μ := fun N => (randomChoices (Fin N) k).prod setBer((Set.univ : Set (Fin N)), p))
     (X := fun N x => ((x.1.interviewed x.2 s).ncard : ℝ) / N) ?_ ?_ ?_ ?_ hv0 hε
   · filter_upwards [eventually_isProbabilityMeasure k] with N hN
@@ -1028,9 +806,9 @@ theorem limitProportion_one_two (k : ℕ) (p : I) :
   · simp only [limitProportion]
     rw [mul_comm (k : ℝ) (p : ℝ)]
 
-/-- **Section 5** (`s5:Is-bound`). `I_s ≤ 1 - (1 - p) ^ (c_{sk} + 1)`, from Theorem 3: this bounds the
-expected proportion interviewed in every finite population, and the proportion converges in probability
-to `I_s`. -/
+/-- **Section 5** (`s5:Is-bound`). `I_s ≤ 1 - (1 - p) ^ (c_{sk} + 1)`, from Theorem 3: this bounds
+the expected proportion interviewed in every finite population, and the proportion converges in
+probability to `I_s`. -/
 theorem limitProportion_le_of_theorem3 (k s : ℕ) (p : I) :
     limitProportion k p s ≤ 1 - (1 - (p : ℝ)) ^ (geomSum s k + 1) := by
   have hB : 0 ≤ 1 - (1 - (p : ℝ)) ^ (geomSum s k + 1) :=

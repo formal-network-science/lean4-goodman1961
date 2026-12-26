@@ -4,6 +4,7 @@ public import Goodman1961.Population
 public import Goodman1961.Basic.Probability.BernoulliSet
 public import Goodman1961.External.HodgesLehmann1950.Jensen
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Goodman1961.Basic.Combinatorics.Counting
 
 /-!
 # Section 4: the expected number of individuals interviewed
@@ -122,7 +123,8 @@ theorem sum_influenceProportion [Nonempty V] (s : ℕ) :
 lemma influenceProportion_eq_zero_of_eq_one [Nonempty V] {s c i : ℕ}
     (h : P.influenceProportion s c = 1) (hc : c ∈ Finset.range (Fintype.card V))
     (hi : i ∈ Finset.range (Fintype.card V)) (hic : i ≠ c) : P.influenceProportion s i = 0 := by
-  have h2 := Finset.sum_le_sum_of_subset_of_nonneg (s := {i, c}) (t := Finset.range (Fintype.card V))
+  have h2 :=
+    Finset.sum_le_sum_of_subset_of_nonneg (s := {i, c}) (t := Finset.range (Fintype.card V))
     (f := P.influenceProportion s) (Finset.insert_subset hi (Finset.singleton_subset_iff.2 hc))
     fun j _ _ => influenceProportion_nonneg P s j
   rw [Finset.sum_pair hic, h, sum_influenceProportion P s] at h2
@@ -132,24 +134,9 @@ omit [Fintype V] in
 /-- An individual names directly or indirectly, in `s` steps or less, at most `k + ⋯ + k ^ s`
 others: there are at most `k ^ t` individuals on step `t`. -/
 private lemma card_within_erase_le (i : V) (s : ℕ) : #((P.within s i).erase i) ≤ geomSum s k := by
-  have hstep : ∀ t, #(P.step i t) ≤ k ^ t := fun t => by
-    induction t with
-    | zero => simp
-    | succ t ih =>
-      calc #(P.step i (t + 1)) ≤ ∑ u ∈ P.step i t, #(P.names u) := Finset.card_biUnion_le
-        _ = #(P.step i t) * k := by simp [P.card_names]
-        _ ≤ k ^ (t + 1) := by rw [pow_succ]; exact Nat.mul_le_mul_right k ih
-  have hsub : (P.within s i).erase i ⊆ (Finset.Icc 1 s).biUnion (P.step i) := by
-    intro j hj
-    obtain ⟨hne, hj⟩ := Finset.mem_erase.1 hj
-    obtain ⟨t, ht, hj⟩ := P.mem_within.1 hj
-    refine Finset.mem_biUnion.2 ⟨t, Finset.mem_Icc.2 ⟨Nat.pos_of_ne_zero ?_, ht⟩, hj⟩
-    rintro rfl
-    exact hne (by simpa using hj)
-  calc #((P.within s i).erase i) ≤ #((Finset.Icc 1 s).biUnion (P.step i)) :=
-        Finset.card_le_card hsub
-    _ ≤ ∑ t ∈ Finset.Icc 1 s, #(P.step i t) := Finset.card_biUnion_le
-    _ ≤ geomSum s k := Finset.sum_le_sum fun t _ => hstep t
+  rw [Finset.card_erase_of_mem (P.self_mem_within s i)]
+  have := P.card_within_le s i
+  omega
 
 /-- The sum of the influence scores is the number of pairs of different individuals the first of
 whom names the second directly or indirectly. -/
@@ -306,55 +293,6 @@ private lemma mem_step_layered {n m k : ℕ} (hn : 1 < n) (hk : k ≤ m) (v w : 
         · have h3 : (r : ZMod m) = k * (r / k : ℕ) + (r % k : ℕ) := by
             exact_mod_cast congrArg (Nat.cast : ℕ → ZMod m) (Nat.div_add_mod r k).symm
           rw [h2, h3]; push_cast; ring
-
-/-- For `q ≤ m`, each residue `x` modulo `m` is of the form `q y + r` with `0 ≤ r < q` for exactly
-`q` residues `y`: the quotients by `q` of the numbers `x, x + m, …, x + (q - 1) m`. -/
-private lemma card_filter_mul_add_eq {m q : ℕ} [NeZero m] (hq : q ≤ m) (x : ZMod m) :
-    #{y : ZMod m | ∃ r < q, x = (q : ZMod m) * y + (r : ℕ)} = q := by
-  have hlt : ∀ i < q, (x.val + i * m) / q < m := fun i hi => by
-    refine Nat.div_lt_of_lt_mul ?_
-    calc x.val + i * m < (i + 1) * m := by have := x.val_lt; rw [add_mul, one_mul]; omega
-      _ ≤ q * m := Nat.mul_le_mul_right m hi
-  have h : ({y : ZMod m | ∃ r < q, x = (q : ZMod m) * y + (r : ℕ)} : Finset (ZMod m)) =
-      (Finset.range q).image fun i => (((x.val + i * m) / q : ℕ) : ZMod m) := by
-    ext y
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image, Finset.mem_range]
-    constructor
-    · rintro ⟨r, hr, hx⟩
-      have h1 : q * y.val + r < q * m := by
-        calc q * y.val + r < q * (y.val + 1) := by rw [mul_add, mul_one]; omega
-          _ ≤ q * m := Nat.mul_le_mul_left q y.val_lt
-      have h2 : x.val = (q * y.val + r) % m := by
-        rw [← ZMod.val_natCast, hx]
-        congr 1
-        push_cast
-        rw [ZMod.natCast_zmod_val]
-      refine ⟨(q * y.val + r) / m, Nat.div_lt_of_lt_mul (by rwa [mul_comm m]), ?_⟩
-      rw [h2, mul_comm _ m, Nat.mod_add_div, Nat.mul_add_div (by omega), Nat.div_eq_of_lt hr,
-        add_zero, ZMod.natCast_zmod_val]
-    · rintro ⟨i, hi, rfl⟩
-      refine ⟨(x.val + i * m) % q, Nat.mod_lt _ (by omega), ?_⟩
-      have h1 := congrArg (Nat.cast : ℕ → ZMod m) (Nat.div_add_mod (x.val + i * m) q)
-      rw [Nat.cast_add, Nat.cast_mul] at h1
-      rw [h1]
-      simp
-  rw [h, Finset.card_image_of_injOn, Finset.card_range]
-  have key : ∀ i < q, ∀ j < q, i < j → (x.val + i * m) / q < (x.val + j * m) / q := by
-    intro i _ j _ hij
-    refine Nat.lt_of_succ_le ?_
-    rw [Nat.succ_eq_add_one, ← Nat.add_div_right _ (by omega : 0 < q)]
-    refine Nat.div_le_div_right ?_
-    have := Nat.mul_le_mul_right m (Nat.succ_le_of_lt hij)
-    rw [Nat.succ_eq_add_one, add_mul, one_mul] at this
-    omega
-  intro i hi j hj hij
-  simp only [Finset.coe_range, Set.mem_Iio] at hi hj
-  have h1 := (ZMod.natCast_eq_natCast_iff' _ _ _).1 hij
-  rw [Nat.mod_eq_of_lt (hlt i hi), Nat.mod_eq_of_lt (hlt j hj)] at h1
-  rcases lt_trichotomy i j with h2 | h2 | h2
-  · exact absurd h1 (key i hi j hj h2).ne
-  · exact h2
-  · exact absurd h1 (key j hj i hi h2).ne'
 
 /-- With more than `s + 1` layers of at least `k ^ s` individuals, each individual is reached in `t`
 steps by `k ^ t` individuals of the layer that is `t` layers before his, for each `t ≤ s`. -/

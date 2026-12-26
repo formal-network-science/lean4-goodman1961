@@ -1,14 +1,15 @@
 module
 
 public import Goodman1961.General.Estimators
+public import Goodman1961.Basic.Combinatorics.Counting
 
 /-!
 # Section 4: other kinds of `g` person relationships
 
 A kind of `g` person relationship is a function `R` that gives, for each population, the sets of `g`
-individuals that form such a relationship. The paper gives three conditions on `R` and on the data of
-the snowball sample under which the number `N_g` of these relationships has an unbiased estimator, and
-three ways to weaken them. In each case the estimator is determined by the data.
+individuals that form such a relationship. The paper gives three conditions on `R` and on the data
+of the snowball sample under which the number `N_g` of these relationships has an unbiased
+estimator, and three ways to weaken them. In each case the estimator is determined by the data.
 -/
 
 @[expose] public section
@@ -24,16 +25,16 @@ variable {V : Type*} [Fintype V] [DecidableEq V] {k s g : ℕ} {p : I}
 def AtMostOne (R : Population V k → Finset (Finset V)) : Prop :=
   ∀ P, ∀ A ∈ R P, ∀ B ∈ R P, ∀ i, i ∈ A → i ∈ B → A = B
 
-/-- Condition (ii): the data of an `s` stage sample determine whether or not any given individual of the
-initial sample belongs to a relationship. -/
+/-- Condition (ii): the data of an `s` stage sample determine whether or not any given individual of
+the initial sample belongs to a relationship. -/
 def MembershipDetermined (s : ℕ) (R : Population V k → Finset (Finset V)) : Prop :=
   ∀ (P P' : Population V k) (S : Set V), (∀ i ∈ P.interviewed S s, P.names i = P'.names i) →
     ∀ i ∈ S, (∃ A ∈ R P, i ∈ A) ↔ ∃ A ∈ R P', i ∈ A
 
-/-- Condition (iii), and its form for `d` individuals: the data of an `s` stage sample determine whether
-any set of `d` or more individuals of the initial sample belong to the very same relationship or
-not. Condition (iii) is about two individuals; with (ii), it is the case `d = 1` for the relationships
-that satisfy (i). -/
+/-- Condition (iii), and its form for `d` individuals: the data of an `s` stage sample determine
+whether any set of `d` or more individuals of the initial sample belong to the very same
+relationship or not. Condition (iii) is about two individuals; with (ii), it is the case `d = 1` for
+the relationships that satisfy (i). -/
 def TogetherDetermined (s d : ℕ) (R : Population V k → Finset (Finset V)) : Prop :=
   ∀ (P P' : Population V k) (S : Set V), (∀ i ∈ P.interviewed S s, P.names i = P'.names i) →
     ∀ B : Finset V, (B : Set V) ⊆ S → d ≤ #B → ((∃ A ∈ R P, B ⊆ A) ↔ ∃ A ∈ R P', B ⊆ A)
@@ -56,42 +57,6 @@ def numContaining (R : Population V k → Finset (Finset V)) (P : Population V k
 section Aux
 
 variable {R : Population V k → Finset (Finset V)} {P P' : Population V k} {S : Set V}
-
-omit [Fintype V] [DecidableEq V] in
-/-- Two families of sets, in each of which an individual belongs to at most one set, have the same
-number of sets with `d ≥ 1` or more individuals in `S` if their traces of `d` or more elements on
-`S` are the same. -/
-private lemma card_filter_trace_eq [Finite V] {F F' : Finset (Finset V)} {d : ℕ} (hd : 1 ≤ d)
-    (hF : ∀ A ∈ F, ∀ B ∈ F, ∀ i, i ∈ A → i ∈ B → A = B)
-    (hF' : ∀ A ∈ F', ∀ B ∈ F', ∀ i, i ∈ A → i ∈ B → A = B)
-    (h : ∀ A ∈ F, d ≤ ((A : Set V) ∩ S).ncard → ∃ A' ∈ F', (A' : Set V) ∩ S = (A : Set V) ∩ S)
-    (h' : ∀ A ∈ F', d ≤ ((A : Set V) ∩ S).ncard → ∃ A' ∈ F, (A' : Set V) ∩ S = (A : Set V) ∩ S) :
-    #(F.filter fun A : Finset V => d ≤ ((A : Set V) ∩ S).ncard) =
-      #(F'.filter fun A : Finset V => d ≤ ((A : Set V) ∩ S).ncard) := by
-  classical
-  have key : ∀ {G : Finset (Finset V)}, (∀ A ∈ G, ∀ B ∈ G, ∀ i, i ∈ A → i ∈ B → A = B) →
-      #(G.filter fun A : Finset V => d ≤ ((A : Set V) ∩ S).ncard) =
-        #((G.filter fun A : Finset V => d ≤ ((A : Set V) ∩ S).ncard).image
-          fun A : Finset V => (A : Set V) ∩ S) := by
-    intro G hG
-    refine (Finset.card_image_of_injOn fun A hA B hB hAB => ?_).symm
-    simp only [Finset.coe_filter, Set.mem_ofPred_eq] at hA hB
-    obtain ⟨i, hi⟩ := Set.nonempty_of_ncard_ne_zero (s := (A : Set V) ∩ S) (by omega)
-    have hi' : i ∈ (B : Set V) ∩ S := by
-      have hAB' : (A : Set V) ∩ S = (B : Set V) ∩ S := hAB
-      rwa [← hAB']
-    exact hG A hA.1 B hB.1 i hi.1 hi'.1
-  rw [key hF, key hF']
-  congr 1
-  ext T
-  simp only [Finset.mem_image, Finset.mem_filter]
-  constructor
-  · rintro ⟨A, ⟨hA, hdA⟩, rfl⟩
-    obtain ⟨A', hA', e⟩ := h A hA hdA
-    exact ⟨A', ⟨hA', by rwa [e]⟩, e⟩
-  · rintro ⟨A, ⟨hA, hdA⟩, rfl⟩
-    obtain ⟨A', hA', e⟩ := h' A hA hdA
-    exact ⟨A', ⟨hA', by rwa [e]⟩, e⟩
 
 omit [Fintype V] [DecidableEq V] in
 /-- Two populations have the same number of relationships with `d ≥ 1` or more individuals in `S` if
@@ -133,22 +98,6 @@ private lemma hasLaw_numAtLeast (hR : ∀ P, ∀ A ∈ R P, #A = g) (h1 : AtMost
   refine Eq.trans ?_ (Set.ncard_image_of_injective _ Subtype.val_injective)
   congr 1; ext A; simp [and_comm, Set.inter_comm]
 
-omit [DecidableEq V] in
-/-- The expected value over the samples of a sum over the individuals of the sample. -/
-private lemma integral_sum_mem (f : V → ℝ) :
-    ∫ S, ∑ i ∈ (S.toFinite.toFinset : Finset V), f i ∂setBer(Set.univ, p) = p * ∑ i, f i := by
-  classical
-  have h : ∀ S : Set V, ∑ i ∈ (S.toFinite.toFinset : Finset V), f i =
-      ∑ i, {S : Set V | i ∈ S}.indicator 1 S * f i := by
-    intro S
-    simp_rw [Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply, ite_mul, one_mul, zero_mul]
-    rw [← Finset.sum_filter]
-    exact Finset.sum_congr (by ext; simp) fun _ _ => rfl
-  simp_rw [h]
-  rw [integral_finsetSum _ fun i _ => integrable_of_finite' _, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [integral_mul_const, integral_indicator_one .of_discrete, setBernoulli_real_mem]
-
 /-- Each relationship of `g` individuals is counted `g` times in the sum over the individuals of the
 numbers of relationships to which they belong. -/
 private lemma sum_numContaining (hR : ∀ P, ∀ A ∈ R P, #A = g) (P : Population V k) :
@@ -161,9 +110,9 @@ private lemma sum_numContaining (hR : ∀ P, ∀ A ∈ R P, #A = g) (P : Populat
 end Aux
 
 /-- **Section 4** (`s4:other`). Under the conditions (i), (ii) and (iii), the number `N_g` of
-relationships is estimated as in the preceding cases: the number of relationships with an individual or
-more in the sample is determined by the data, and divided by `1 - (1 - p) ^ g` it is an unbiased estimator
-of `N_g`, with variance `N_g (1 - p) ^ g / (1 - (1 - p) ^ g)`. -/
+relationships is estimated as in the preceding cases: the number of relationships with an individual
+or more in the sample is determined by the data, and divided by `1 - (1 - p) ^ g` it is an unbiased
+estimator of `N_g`, with variance `N_g (1 - p) ^ g / (1 - (1 - p) ^ g)`. -/
 theorem other_relationships (hp : (0 : ℝ) < p) (hg : 1 ≤ g) {R : Population V k → Finset (Finset V)}
     (hR : ∀ P, ∀ A ∈ R P, #A = g) (h1 : AtMostOne R) (h2 : MembershipDetermined s R)
     (h3 : PairsDetermined s R) :
@@ -204,9 +153,9 @@ theorem other_relationships (hp : (0 : ℝ) < p) (hg : 1 ≤ g) {R : Population 
     field_simp
     ring
 
-/-- **Section 4** (`s4:other-overlap`). If (i) is not satisfied, but the data also determine the number of
-relationships to which each individual of the initial sample belongs, an unbiased estimator of `N_g`
-is the sum of these numbers divided by `p g`. -/
+/-- **Section 4** (`s4:other-overlap`). If (i) is not satisfied, but the data also determine the
+number of relationships to which each individual of the initial sample belongs, an unbiased
+estimator of `N_g` is the sum of these numbers divided by `p g`. -/
 theorem other_relationships_overlapping (hp : (0 : ℝ) < p) (hg : 1 ≤ g)
     {R : Population V k → Finset (Finset V)} (hR : ∀ P, ∀ A ∈ R P, #A = g)
     (h : ∀ (P P' : Population V k) (S : Set V), (∀ i ∈ P.interviewed S s, P.names i = P'.names i) →
@@ -224,10 +173,11 @@ theorem other_relationships_overlapping (hp : (0 : ℝ) < p) (hg : 1 ≤ g)
     rw [integral_div, integral_sum_mem, ← Nat.cast_sum, sum_numContaining hR, Nat.cast_mul]
     field_simp
 
-/-- **Section 4** (`s4:other-d`). If (ii) and (iii) are not satisfied, but the data determine whether any
-set of `d` or more individuals of the initial sample belong to the very same relationship or not,
-where `1 ≤ d ≤ g`, an unbiased estimator of `N_g` is the number of relationships with `d` or more
-individuals in the sample, divided by the probability that `d` or more of `g` individuals are sampled. -/
+/-- **Section 4** (`s4:other-d`). If (ii) and (iii) are not satisfied, but the data determine
+whether any set of `d` or more individuals of the initial sample belong to the very same
+relationship or not, where `1 ≤ d ≤ g`, an unbiased estimator of `N_g` is the number of
+relationships with `d` or more individuals in the sample, divided by the probability that `d` or
+more of `g` individuals are sampled. -/
 theorem other_relationships_of_card (hp : (0 : ℝ) < p) {d : ℕ} (hd : 1 ≤ d) (hdg : d ≤ g)
     {R : Population V k → Finset (Finset V)} (hR : ∀ P, ∀ A ∈ R P, #A = g) (h1 : AtMostOne R)
     (h : TogetherDetermined s d R) :

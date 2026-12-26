@@ -110,7 +110,7 @@ s4:attained	claim	0
 s4:invert	claim	0	
 s4:fraction	claim	0	
 s4:detect-first	claim	0	
-s4:detect	claim	1	
+s4:detect	claim	1	s4:detect-first
 s4:w	claim	0	
 s4:Mstar	claim	1	s4:w
 s4:Mstar-mvu	claim	1	s2:blackwell,s2:unique

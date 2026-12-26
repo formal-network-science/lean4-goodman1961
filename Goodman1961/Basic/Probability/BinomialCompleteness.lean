@@ -65,9 +65,9 @@ lemma integral_choose_mul_pow_binomial (n i : ℕ) (r : I) (c : ℝ) :
         ((r : ℝ) ^ (i + y) * (1 - r) ^ (m - y) * c ^ y) := by ring
     _ = _ := by rw [h]; ring
 
-/-- For `0 < r`, the function `x ↦ C(x, i) r^{-i} (-(1 - r) / r) ^ (x - i)` has the expectation `1` under
-`Bin(i, r)` and `0` under `Bin(n, r)` for every `n ≠ i`: it is an unbiased estimator of the indicator
-of `n = i`. -/
+/-- For `0 < r`, the function `x ↦ C(x, i) r^{-i} (-(1 - r) / r) ^ (x - i)` has the expectation `1`
+under `Bin(i, r)` and `0` under `Bin(n, r)` for every `n ≠ i`: it is an unbiased estimator of the
+indicator of `n = i`. -/
 theorem integral_indicator_estimator (hr : (0 : ℝ) < r) (n i : ℕ) :
     ∫ x, (x.choose i : ℝ) * (-(1 - r) / r) ^ (x - i) / (r : ℝ) ^ i ∂Bin(n, r) =
       if n = i then 1 else 0 := by

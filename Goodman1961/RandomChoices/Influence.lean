@@ -2,14 +2,15 @@ module
 
 public import Goodman1961.General.Interviewed
 public import Goodman1961.RandomChoices.Relationships
+public import Goodman1961.Basic.Combinatorics.Counting
 
 /-!
 # Section 5: influence scores in a population with random choices
 
 For an individual, step minus one consists of those who name him, step minus two of the additional
 individuals who name one of them, and so on. The expected proportion `Pr_k{i₁, …, i_s}` of the
-individuals with given sizes of the steps minus `1, …, s` is computed, and with it the expected proportion
-of the population interviewed.
+individuals with given sizes of the steps minus `1, …, s` is computed, and with it the expected
+proportion of the population interviewed.
 -/
 
 @[expose] public section
@@ -25,8 +26,9 @@ namespace Population
 
 variable (P : Population V k)
 
-/-- The individuals on the steps minus `0, …, t` of `i`, and those on step minus `t`: step minus `t + 1`
-consists of the individuals who are on no step so far and name an individual on step minus `t`. -/
+/-- The individuals on the steps minus `0, …, t` of `i`, and those on step minus `t`: step minus
+`t + 1` consists of the individuals who are on no step so far and name an individual on step minus
+`t`. -/
 def minusSteps (i : V) : ℕ → Finset V × Finset V
   | 0 => ({i}, {i})
   | t + 1 =>
@@ -37,8 +39,8 @@ def minusSteps (i : V) : ℕ → Finset V × Finset V
 /-- The additional individuals on step minus `t` of `i`; `i` himself is on step minus zero. -/
 def minusStep (i : V) (t : ℕ) : Finset V := (P.minusSteps i t).2
 
-/-- The proportion `b_k(i₁, …, i_s)` of the individuals whose step minus `t` consists of `i_t` additional
-individuals, for `t = 1, …, s`. -/
+/-- The proportion `b_k(i₁, …, i_s)` of the individuals whose step minus `t` consists of `i_t`
+additional individuals, for `t = 1, …, s`. -/
 noncomputable def profileProportion (s : ℕ) (m : Fin s → ℕ) : ℝ :=
   #(Finset.univ.filter fun i : V => ∀ t : Fin s, #(P.minusStep i (t + 1)) = m t) / Fintype.card V
 
@@ -191,7 +193,7 @@ private lemma minusSteps_congr {P' : Population V k} {i : V} {s : ℕ}
 
 /-- The proportion of the individuals with given sizes of the steps is zero when these sizes are too
 large for the population. -/
-private lemma profileProportion_eq_zero {s : ℕ} {m : Fin s → ℕ} (hm : Fintype.card V ≤ ∑ t, m t) :
+lemma profileProportion_eq_zero {s : ℕ} {m : Fin s → ℕ} (hm : Fintype.card V ≤ ∑ t, m t) :
     P.profileProportion s m = 0 := by
   rw [profileProportion, Finset.filter_eq_empty_iff.2, Finset.card_empty, Nat.cast_zero, zero_div]
   intro i _ hi
@@ -204,15 +206,15 @@ private lemma profileProportion_eq_zero {s : ℕ} {m : Fin s → ℕ} (hm : Fint
 
 end Population
 
-/-- For `t ≥ 1`, the probability that an individual who is on none of the steps minus `0, …, t` names
-nobody on step minus `t`, given that he names nobody on the earlier steps, where `a` is the number of
-individuals on the steps minus `1, …, t - 1` and `b` the number on the steps minus `1, …, t`:
-`C(N - 2 - b, k) / C(N - 2 - a, k)`. -/
+/-- For `t ≥ 1`, the probability that an individual who is on none of the steps minus `0, …, t`
+names nobody on step minus `t`, given that he names nobody on the earlier steps, where `a` is the
+number of individuals on the steps minus `1, …, t - 1` and `b` the number on the steps minus
+`1, …, t`: `C(N - 2 - b, k) / C(N - 2 - a, k)`. -/
 noncomputable def avoidProb (N k a b : ℕ) : ℝ := ((N - 2 - b).choose k : ℝ) / (N - 2 - a).choose k
 
-/-- The paper's `Pr_k{i₁, …, i_s}` for a population of `N` individuals. The factor of `i₁` is the binomial
-probability with parameters `N - 1` and `k / (N - 1)`; the factor of `i_{t+1}` is the binomial probability
-with parameters `N - 1 - i₁ - ⋯ - i_t` and
+/-- The paper's `Pr_k{i₁, …, i_s}` for a population of `N` individuals. The factor of `i₁` is the
+binomial probability with parameters `N - 1` and `k / (N - 1)`; the factor of `i_{t+1}` is the
+binomial probability with parameters `N - 1 - i₁ - ⋯ - i_t` and
 `1 - C(N - 2 - i₁ - ⋯ - i_t, k) / C(N - 2 - i₁ - ⋯ - i_{t-1}, k)`. -/
 noncomputable def Prk (N k : ℕ) : (s : ℕ) → (Fin s → ℕ) → ℝ
   | 0, _ => 1
@@ -634,10 +636,11 @@ private lemma integral_proportion_aux (hk : k < Fintype.card V) (s : ℕ) :
     integral_finsetSum _ fun _ _ => Integrable.of_finite]
   simp [integral_const_mul]
 
-/-- **Section 5** (`s5:b1`). When each individual names `k` others at random, the expected proportion of the
-individuals who are named by `i` different individuals is the binomial probability `Pr_{1k}{i}` with
-parameters `N - 1` and `k / (N - 1)`. -/
-theorem integral_influenceProportion_one (hk : k < Fintype.card V) (hN : 2 ≤ Fintype.card V) (i : ℕ) :
+/-- **Section 5** (`s5:b1`). When each individual names `k` others at random, the expected
+proportion of the individuals who are named by `i` different individuals is the binomial probability
+`Pr_{1k}{i}` with parameters `N - 1` and `k / (N - 1)`. -/
+theorem integral_influenceProportion_one (hk : k < Fintype.card V) (hN : 2 ≤ Fintype.card V)
+    (i : ℕ) :
     ∫ P, P.influenceProportion 1 i ∂randomChoices V k =
       (Fintype.card V - 1).choose i * ((k : ℝ) / (Fintype.card V - 1)) ^ i *
         (1 - (k : ℝ) / (Fintype.card V - 1)) ^ (Fintype.card V - 1 - i) := by
@@ -647,8 +650,8 @@ theorem integral_influenceProportion_one (hk : k < Fintype.card V) (hN : 2 ≤ F
   simp_rw [← sum_profileProportion_aux, h, Finset.sum_singleton]
   rw [integral_profileProportion_aux hk hN, Prk]
 
-/-- **Section 5** (`s5:prop1`). The expected proportion of the population interviewed when a one stage `k`
-name snowball sample is drawn, in its four forms. -/
+/-- **Section 5** (`s5:prop1`). The expected proportion of the population interviewed when a one
+stage `k` name snowball sample is drawn, in its four forms. -/
 theorem integral_proportion_one_stage (hk : k < Fintype.card V) (hN : 2 ≤ Fintype.card V) :
     ∫ P, ∫ S, ((P.interviewed S 1).ncard : ℝ) / Fintype.card V ∂setBer(Set.univ, p)
         ∂randomChoices V k =
@@ -686,16 +689,17 @@ theorem integral_proportion_one_stage (hk : k < Fintype.card V) (hN : 2 ≤ Fint
     congr 2
     exact Finset.sum_congr rfl fun i _ => by rw [mul_pow]; ring
 
-/-- **Section 5** (`s5:sum-profile`). `∑_{i₁ + ⋯ + i_s = i} b_k(i₁, …, i_s) = b_{sk}(i)`: the influence score of
-an individual is the number of individuals on his steps minus `1, …, s`. -/
+/-- **Section 5** (`s5:sum-profile`). `∑_{i₁ + ⋯ + i_s = i} b_k(i₁, …, i_s) = b_{sk}(i)`: the
+influence score of an individual is the number of individuals on his steps minus `1, …, s`. -/
 theorem sum_profileProportion (P : Population V k) (s i : ℕ) :
     ∑ m ∈ Finset.piAntidiag (Finset.univ : Finset (Fin s)) i, P.profileProportion s m =
       P.influenceProportion s i := by
   exact sum_profileProportion_aux P s i
 
-/-- **Section 5** (`s5:prop`). The expected proportion of the population interviewed when an `s` stage `k` name
-snowball sample is drawn is `1 - (1 - p) ∑ (1 - p) ^ (i₁ + ⋯ + i_s) E b_k(i₁, …, i_s)`. The sum is over all
-`i₁, …, i_s < N`: the other terms are zero. -/
+/-- **Section 5** (`s5:prop`). The expected proportion of the population interviewed when an `s`
+stage `k` name snowball sample is drawn is
+`1 - (1 - p) ∑ (1 - p) ^ (i₁ + ⋯ + i_s) E b_k(i₁, …, i_s)`. The sum is over all `i₁, …, i_s < N`:
+the other terms are zero. -/
 theorem integral_proportion (hk : k < Fintype.card V) (s : ℕ) :
     ∫ P, ∫ S, ((P.interviewed S s).ncard : ℝ) / Fintype.card V ∂setBer(Set.univ, p)
         ∂randomChoices V k =
@@ -738,25 +742,8 @@ theorem integral_profileProportion (hk : k < Fintype.card V) (hN : 2 ≤ Fintype
     ∫ P, P.profileProportion s m ∂randomChoices V k = Prk (Fintype.card V) k s m := by
   exact integral_profileProportion_aux hk hN s m
 
-/-- `C(n - i, k) / C(n, k) = (n - k) ^ [i] / n ^ [i]`. -/
-private lemma choose_div_choose {n k i : ℕ} (h : k + i ≤ n) :
-    ((n - i).choose k : ℝ) / n.choose k = ((n - k).descFactorial i : ℝ) / n.descFactorial i := by
-  have h1 := Nat.choose_mul (n := n) (Nat.le_add_right i k)
-  have h2 := Nat.choose_mul (n := n) (Nat.le_add_left k i)
-  rw [Nat.add_sub_cancel_left] at h1
-  rw [Nat.add_sub_cancel, ← Nat.choose_symm_add, h1] at h2
-  have h3 : ((n.choose k : ℕ) : ℝ) ≠ 0 := by exact_mod_cast (Nat.choose_pos (by omega)).ne'
-  have h4 : ((n.descFactorial i : ℕ) : ℝ) ≠ 0 := by
-    exact_mod_cast (Nat.descFactorial_pos.2 (by omega)).ne'
-  rw [div_eq_div_iff h3 h4, Nat.descFactorial_eq_factorial_mul_choose,
-    Nat.descFactorial_eq_factorial_mul_choose]
-  have h5 : (n.choose i : ℝ) * (n - i).choose k = n.choose k * (n - k).choose i := by
-    exact_mod_cast h2
-  push_cast
-  linear_combination (i ! : ℝ) * h5
-
-/-- **Section 5** (`s5:Pr-2-3`). The formulas for `s = 2` and `s = 3`, with the descending factorials
-`x ^ [i] = x! / (x - i)!`, for `N` large enough for them to have a meaning. -/
+/-- **Section 5** (`s5:Pr-2-3`). The formulas for `s = 2` and `s = 3`, with the descending
+factorials `x ^ [i] = x! / (x - i)!`, for `N` large enough for them to have a meaning. -/
 theorem Prk_two_three (N k i₁ i₂ i₃ : ℕ) (hN : 2 + k + i₁ + i₂ ≤ N) :
     Prk N k 2 ![i₁, i₂] = Prk N k 1 ![i₁] * (N - 1 - i₁).choose i₂ *
         (1 - ((N - 2 - k).descFactorial i₁ : ℝ) / (N - 2).descFactorial i₁) ^ i₂ *

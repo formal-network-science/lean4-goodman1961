@@ -6,8 +6,8 @@ public import Goodman1961.OneStage.MinimumVariance
 # Section 2: estimation when the population size is known
 
 When `N = 2 M₁₁ + T₁₁` is known, `x₁₁` is not a sufficient statistic, but `(x₁₁, z₁₁)` is, and
-`M̃₁₁ = (N - z₁₁ / p) / 2` is another unbiased estimator of `M₁₁`. It is compared with `M̂₁₁` and averaged
-with it.
+`M̃₁₁ = (N - z₁₁ / p) / 2` is another unbiased estimator of `M₁₁`. It is compared with `M̂₁₁` and
+averaged with it.
 -/
 
 @[expose] public section
@@ -44,8 +44,8 @@ private lemma measureReal_z (c : ℕ) : setBer(Set.univ, p).real {S | P.sampledO
     (binomial_real_singleton _ _ _)
 
 /-- **Section 2** (`s2:N-known`). When `N` is known, `x₁₁` is not a sufficient statistic for
-`(w₁₁₁, w₁₁₂, z₁₁)`, for each population size `N ≥ 3`: the conditional distribution given `x₁₁` is not the
-same for all the populations of size `N`. (For `N = 2` there is one population.) -/
+`(w₁₁₁, w₁₁₂, z₁₁)`, for each population size `N ≥ 3`: the conditional distribution given `x₁₁` is
+not the same for all the populations of size `N`. (For `N = 2` there is one population.) -/
 theorem not_sufficient_x₁₁ (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) {N : ℕ} (hN : 3 ≤ N) :
     ¬ ∃ κ : ℕ → ℕ → ℕ → ℕ → ℝ, ∀ (Q : Population (Fin N) 1) (x a b c : ℕ),
       setBer(Set.univ, p).real {S | Q.observedAtLeast 1 2 1 1 S = x ∧ Q.observed 1 2 1 S 1 = a ∧
@@ -74,8 +74,8 @@ theorem not_sufficient_x₁₁ (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) {N : 
   rw [h1] at h0
   exact (pow_pos hp0 N).ne' h0
 
-/-- **Section 2** (`s2:N-known-sufficient`). When `N` is known, `(x₁₁, z₁₁)` is a sufficient statistic for the
-simplified set of data. -/
+/-- **Section 2** (`s2:N-known-sufficient`). When `N` is known, `(x₁₁, z₁₁)` is a sufficient
+statistic for the simplified set of data. -/
 theorem sufficient_x₁₁_z₁₁ (hp : (0 : ℝ) < p) :
     ∃ κ : ℕ → ℕ → ℕ → ℕ → ℕ → ℝ, ∀ (N : ℕ) (Q : Population (Fin N) 1) (x z a b c : ℕ),
       setBer(Set.univ, p).real {S | (Q.observedAtLeast 1 2 1 1 S = x ∧ Q.sampledOutside 1 2 S = z) ∧
@@ -89,7 +89,8 @@ theorem sufficient_x₁₁_z₁₁ (hp : (0 : ℝ) < p) :
   by_cases h : a + b = x ∧ c = z
   · obtain ⟨rfl, rfl⟩ := h
     simp only [and_self, reduceIte]
-    set A := {S : Set (Fin N) | Q.observedAtLeast 1 2 1 1 S = a + b ∧ Q.sampledOutside 1 2 S = c} with hA
+    set A := {S : Set (Fin N) | Q.observedAtLeast 1 2 1 1 S = a + b ∧ Q.sampledOutside 1 2 S = c}
+        with hA
     set B := {S : Set (Fin N) | Q.observed 1 2 1 S 1 = a ∧ Q.observed 1 2 1 S 2 = b ∧
       Q.sampledOutside 1 2 S = c} with hB
     change setBer(Set.univ, p).real (A ∩ B) = _
@@ -108,9 +109,9 @@ theorem sufficient_x₁₁_z₁₁ (hp : (0 : ℝ) < p) :
     have := (counts Q S).2.2.2
     omega
 
-/-- **Section 2** (`s2:z`). The variable `z₁₁` has a binomial distribution with expected value `T₁₁ p`;
-`T̂₁₁ = z₁₁ / p` is an unbiased estimator of `T₁₁`, and `M̃₁₁ = (N - z₁₁ / p) / 2` is an unbiased estimator
-of `M₁₁`, with variance `T₁₁ q / (4 p)`. -/
+/-- **Section 2** (`s2:z`). The variable `z₁₁` has a binomial distribution with expected value
+`T₁₁ p`; `T̂₁₁ = z₁₁ / p` is an unbiased estimator of `T₁₁`, and `M̃₁₁ = (N - z₁₁ / p) / 2` is an
+unbiased estimator of `M₁₁`, with variance `T₁₁ q / (4 p)`. -/
 theorem hasLaw_z₁₁ (hp : (0 : ℝ) < p) :
     HasLaw (P.sampledOutside 1 2) Bin(P.numOutside 1 2, p) setBer(Set.univ, p) ∧
     ∫ S, (P.sampledOutside 1 2 S : ℝ) ∂setBer(Set.univ, p) = (P.numOutside 1 2 : ℝ) * p ∧
@@ -125,7 +126,8 @@ theorem hasLaw_z₁₁ (hp : (0 : ℝ) < p) :
     exact_mod_cast (card_members P).2.symm
   refine ⟨hz, hE, hEz, ?_, ?_⟩
   · simp only [Mtilde]
-    rw [integral_div, integral_sub (integrable_const _) (integrable_of_finite' _), hEz, integral_const,
+    rw [integral_div, integral_sub (integrable_const _) (integrable_of_finite' _), hEz,
+      integral_const,
       probReal_univ, one_smul, hN]
     ring
   · have h1 : Mtilde p P = fun S =>
@@ -143,8 +145,8 @@ private lemma integral_Mhat' (hp : (0 : ℝ) < p) : ∫ S, Mhat p P S ∂setBer(
     (P.numRelationships 1 2 : ℝ) := (hasLaw_x₁₁ P).2.2.2 hp
 
 /-- **Section 2** (`s2:E`). The ratio of the variances of `M̂₁₁` and `M̃₁₁` is
-`E = 2 M₁₁ (1 - p) / (T₁₁ (1 - p / 2))`. It is better to use `M̂₁₁` when `2 M₁₁ / T₁₁` is small and `M̃₁₁` when it
-is large: the threshold is `(1 - p / 2) / (1 - p)`. -/
+`E = 2 M₁₁ (1 - p) / (T₁₁ (1 - p / 2))`. It is better to use `M̂₁₁` when `2 M₁₁ / T₁₁` is small and
+`M̃₁₁` when it is large: the threshold is `(1 - p / 2) / (1 - p)`. -/
 theorem variance_ratio (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) (hT : 1 ≤ P.numOutside 1 2) :
     Var[Mhat p P; setBer(Set.univ, p)] / Var[Mtilde p P; setBer(Set.univ, p)] =
       2 * P.numRelationships 1 2 * (1 - p) / (P.numOutside 1 2 * (1 - p / 2)) ∧
@@ -169,8 +171,8 @@ theorem variance_ratio (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) (hT : 1 ≤ P
     have := mul_lt_mul_of_pos_left h (show (0 : ℝ) < 2 * p * (1 - p) by positivity)
     linarith
 
-/-- **Section 2** (`s2:average`). Any weighted average `G M̂₁₁ + (1 - G) M̃₁₁` is unbiased, and `M̂₁₁` and `M̃₁₁` are
-statistically independent. -/
+/-- **Section 2** (`s2:average`). Any weighted average `G M̂₁₁ + (1 - G) M̃₁₁` is unbiased, and
+`M̂₁₁` and `M̃₁₁` are statistically independent. -/
 theorem weighted_average (hp : (0 : ℝ) < p) :
     (∀ G : ℝ, ∫ S, (G * Mhat p P S + (1 - G) * Mtilde p P S) ∂setBer(Set.univ, p) =
       (P.numRelationships 1 2 : ℝ)) ∧
@@ -233,12 +235,14 @@ theorem integral_varhat_Mhat_Mtilde (hp : (0 : ℝ) < p) :
   · rw [integral_div, integral_mul_const, integral_Mhat' P hp]
   · rw [integral_div, integral_mul_const, hz]
   · rw [integral_div, integral_mul_const, hMt]
-  · rw [integral_div, integral_mul_const, integral_sub (integrable_const _) (integrable_of_finite' _),
+  · rw [integral_div, integral_mul_const,
+      integral_sub (integrable_const _) (integrable_of_finite' _),
       integral_const_mul, integral_Mhat' P hp, ← hN]
     simp
 
-/-- The estimate of `G = 1 / (1 + E) = σ²(M̃₁₁) / (σ²(M̃₁₁) + σ²(M̂₁₁))` from the data, with the unbiased
-estimators of the two variances. When both are zero, the estimate is an arbitrary value `G₀`. -/
+/-- The estimate of `G = 1 / (1 + E) = σ²(M̃₁₁) / (σ²(M̃₁₁) + σ²(M̂₁₁))` from the data, with the
+unbiased estimators of the two variances. When both are zero, the estimate is an arbitrary value
+`G₀`. -/
 noncomputable def Ghat (p : I) (G₀ : ℝ) (P : Population V 1) (S : Set V) : ℝ :=
   if P.observedAtLeast 1 2 1 1 S = 0 ∧ P.sampledOutside 1 2 S = 0 then G₀ else
     ((P.sampledOutside 1 2 S : ℝ) / p * (1 - p) / (4 * p)) /
@@ -254,10 +258,10 @@ private lemma integral_x₁₁_z₁₁ (h : ℕ → ℕ → ℝ) :
   simp_rw [Population.total_simplified]
   rfl
 
-/-- **Section 2** (`s2:plugin`). If `E` and then `G` are estimated from the data used to compute `M̂₁₁` and
-`M̃₁₁`, the weighted average is in general not unbiased: for `p = 1 / 2` and populations of three
-individuals it is biased at some population, whatever value is given to the estimate of `G` when the
-estimates of both variances are zero. -/
+/-- **Section 2** (`s2:plugin`). If `E` and then `G` are estimated from the data used to compute
+`M̂₁₁` and `M̃₁₁`, the weighted average is in general not unbiased: for `p = 1 / 2` and populations
+of three individuals it is biased at some population, whatever value is given to the estimate of `G`
+when the estimates of both variances are zero. -/
 theorem weighted_average_estimated_biased (hp : (p : ℝ) = 1 / 2) (G₀ : ℝ) :
     ∃ Q : Population (Fin 3) 1,
       ∫ S, (Ghat p G₀ Q S * Mhat p Q S + (1 - Ghat p G₀ Q S) * Mtilde p Q S) ∂setBer(Set.univ, p) ≠
@@ -294,19 +298,22 @@ theorem weighted_average_estimated_biased (hp : (p : ℝ) = 1 / 2) (G₀ : ℝ) 
     intro hcon
     exact hG (by linarith)
 
-/-- The logarithm of the likelihood of `M` given `x₁₁ = x` and `z₁₁ = z`, when `N` is known and the two
-binomial distributions are replaced by the normal distributions with the same mean and variance. -/
+/-- The logarithm of the likelihood of `M` given `x₁₁ = x` and `z₁₁ = z`, when `N` is known and the
+two binomial distributions are replaced by the normal distributions with the same mean and variance.
+-/
 noncomputable def approxLogLikelihood (p N x z M : ℝ) : ℝ :=
   -Real.log (2 * Real.pi * (M * (1 - (1 - p) ^ 2) * (1 - p) ^ 2)) / 2 -
       (x - M * (1 - (1 - p) ^ 2)) ^ 2 / (2 * (M * (1 - (1 - p) ^ 2) * (1 - p) ^ 2)) -
     Real.log (2 * Real.pi * ((N - 2 * M) * p * (1 - p))) / 2 -
       (z - (N - 2 * M) * p) ^ 2 / (2 * ((N - 2 * M) * p * (1 - p)))
 
-/-- **Section 2** (`s2:quartic`). When `N` is large and `M₁₁ / N` is a fixed constant, the two binomial
-distributions are approximately normal. The maximum likelihood estimator of `M₁₁` for the normal
-distributions is then found among the roots of an equation of the fourth degree in `M`, with
-coefficients that are functions of `x₁₁`, `z₁₁`, `p` and `N`: the critical points of the logarithm of the
-likelihood in `0 < M < N / 2` are the roots of this equation. -/
+/-- **Section 2** (`s2:quartic`). The paper says that when `N` is large and `M₁₁ / N` is a fixed
+constant, an approximation to the maximum likelihood estimator of `M₁₁` is found by solving an
+equation of the fourth degree, and names neither the approximation nor the equation. Here the two
+binomial distributions are approximated by normal ones. The maximum likelihood estimator of `M₁₁`
+for the normal distributions is then found among the roots of an equation of the fourth degree in
+`M`, with coefficients that are functions of `x₁₁`, `z₁₁`, `p` and `N`: the critical points of the
+logarithm of the likelihood in `0 < M < N / 2` are the roots of this equation. -/
 theorem exists_quartic {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
     ∃ c : Fin 5 → ℝ → ℝ → ℝ → ℝ, (∀ N x z, c 4 N x z ≠ 0) ∧
       ∀ N x z M : ℝ, 0 < M → 2 * M < N →

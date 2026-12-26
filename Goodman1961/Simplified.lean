@@ -6,13 +6,13 @@ public import Mathlib.Probability.Independence.Integration
 /-!
 # The simplified set of data of a population
 
-The counts `w_j` of observed relationships and the number `z` of the other sampled individuals have the
-law `simplifiedLaw g d p M T` (`hasLaw_simplified`), so the theory of `Goodman1961.Estimation` applies to
-each population.
+The counts `w_j` of observed relationships and the number `z` of the other sampled individuals have
+the law `simplifiedLaw g d p M T` (`hasLaw_simplified`), so the theory of `Goodman1961.Estimation`
+applies to each population.
 
 The laws with `M = 0` do not all come from populations. When no population has no relationship and
-`T₀` other individuals, an estimator can be unbiased for every population and have a smaller variance
-than `x / π` at the populations with one relationship and `T₀` other individuals
+`T₀` other individuals, an estimator can be unbiased for every population and have a smaller
+variance than `x / π` at the populations with one relationship and `T₀` other individuals
 (`exists_variance_lt`).
 -/
 
@@ -25,9 +25,10 @@ namespace Goodman1961
 
 variable {g d : ℕ} {p : I}
 
-/-- For each `T₀` there is an estimator that is unbiased for `M` for every `(M, T)` but `(0, T₀)`, and
-that has at `(1, T₀)` a smaller variance than `x / π`: `x / π` plus a small multiple of
-`(-(1 - π) / π) ^ x V(z)`, where `V(z)` has the expectation `1` for `T = T₀` and `0` for `T ≠ T₀`. -/
+/-- For each `T₀` there is an estimator that is unbiased for `M` for every `(M, T)` but `(0, T₀)`,
+and that has at `(1, T₀)` a smaller variance than `x / π`: `x / π` plus a small multiple of
+`(-(1 - π) / π) ^ x V(z)`, where `V(z)` has the expectation `1` for `T = T₀` and `0` for `T ≠ T₀`.
+-/
 theorem exists_variance_lt (hp : (0 : ℝ) < p) (hd : d ≤ g) (hlt : tailProb g d p < 1) (T₀ : ℕ) :
     ∃ f : (Finset.Icc d g → ℕ) × ℕ → ℝ,
       (∀ M T : ℕ, 1 ≤ M ∨ T ≠ T₀ → ∫ y, f y ∂simplifiedLaw g d p M T = M) ∧
@@ -106,9 +107,9 @@ lemma total_simplified (S : Set V) :
     total (P.simplified s g t d S) = P.observedAtLeast s g t d S :=
   Finset.sum_coe_sort (Finset.Icc d g) fun j => P.observed s g t S j
 
-/-- **Section 2** (`s2:trinomial`), for any `s` and `k`. The sampling scheme divides the `M` relationships
-into a multinomial, by the numbers of their individuals in the sample: the counts of observed
-relationships have the law `countLaw`. -/
+/-- **Section 2** (`s2:trinomial`), for any `s` and `k`. The sampling scheme divides the `M`
+relationships into a multinomial, by the numbers of their individuals in the sample: the counts of
+observed relationships have the law `countLaw`. -/
 theorem hasLaw_observed (hd : 1 ≤ d) (ht : s ≤ t ∨ g ≤ d + t) :
     HasLaw (fun S (j : Finset.Icc d g) => P.observed s g t S j)
       (countLaw g d p (P.numRelationships s g)) setBer(Set.univ, p) := by
@@ -127,9 +128,11 @@ theorem hasLaw_observed (hd : 1 ≤ d) (ht : s ≤ t ∨ g ≤ d + t) :
     exact (hasLaw_map (X := cell g d) (P := Bin(g, p)) Measurable.of_discrete.aemeasurable).comp h
   have hN : HasLaw N (multinomialMeasure #(P.relationships s g) (cellLaw g d p))
       setBer(Set.univ, p) :=
-    (hasLaw_map (X := countVec) (P := Measure.pi fun _ : Fin #(P.relationships s g) => cellLaw g d p)
+    (hasLaw_map (X := countVec)
+      (P := Measure.pi fun _ : Fin #(P.relationships s g) => cellLaw g d p)
       (measurable_of_countable _).aemeasurable).comp (hind.hasLaw_pi hlaw)
-  have h := (hasLaw_map (X := fun (N : Option (Finset.Icc d g) → ℕ) (j : Finset.Icc d g) => N (some j))
+  have h :=
+    (hasLaw_map (X := fun (N : Option (Finset.Icc d g) → ℕ) (j : Finset.Icc d g) => N (some j))
     (P := multinomialMeasure #(P.relationships s g) (cellLaw g d p))
     measurable_comp_some.aemeasurable).comp hN
   refine h.congr (.of_forall fun S => funext fun j => ?_)
@@ -165,8 +168,8 @@ theorem indepFun_observed_sampledOutside (hd : 1 ≤ d) (ht : s ≤ t ∨ g ≤ 
   rw [← Finset.card_map (Function.Embedding.subtype _)]
   congr 1; ext A; simp [and_comm]
 
-/-- **Section 2** (`s2:joint`), for any `s` and `k`. The joint law of the simplified set of data of a
-population is the product of a multinomial and a binomial law. -/
+/-- **Section 2** (`s2:joint`), for any `s` and `k`. The joint law of the simplified set of data of
+a population is the product of a multinomial and a binomial law. -/
 theorem hasLaw_simplified (hd : 1 ≤ d) (ht : s ≤ t ∨ g ≤ d + t) :
     HasLaw (P.simplified s g t d)
       (simplifiedLaw g d p (P.numRelationships s g) (P.numOutside s g)) setBer(Set.univ, p) :=

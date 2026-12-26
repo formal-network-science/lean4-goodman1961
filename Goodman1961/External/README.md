@@ -1,12 +1,9 @@
 # The results the paper cites
 
-One directory per source, `Goodman1961/External/<Source>/`, with modules
-`Goodman1961.External.<Source>.…`,
-declarations in the namespace `External.<Source>`, and a `README.md` giving the source, the
-statement, and how the paper uses it. Each result is stated in its source's terms and proved
-(formalize-math-paper, Phase 5). These modules import Mathlib, `Goodman1961/Basic/` and the libraries
-this repository requires, never the paper's library.
+One directory per source. The declarations are in the namespace `External.<Source>`. Each result is
+stated as the paper uses it, and proved. These modules import only Mathlib.
 
-A source that another repository of the collection already formalizes (lean4-netsci, a hub's
-library, or the repository of a paper) is not formalized again: its statement here is proved from
-that repository's theorem (lean4-netsci, docs/CONVENTIONS.md, Sections 4 and 6).
+| Directory | Result | Used in |
+| --- | --- | --- |
+| [`Blackwell1947/`](Blackwell1947) | the conditional expectation of an unbiased estimator given a sufficient statistic is unbiased, with a variance that is no larger | Theorem 1, and its forms in Sections 3 and 4 |
+| [`HodgesLehmann1950/`](HodgesLehmann1950) | Jensen's inequality | Theorems 2 and 3 |

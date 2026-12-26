@@ -7,9 +7,9 @@ public import Goodman1961.Basic.Probability.BernoulliSet
 # The laws of the counts of observed relationships
 
 Distinct relationships have no individual in common, so for a binomial sample the numbers of their
-individuals in the sample are independent, each of law `Bin(g, p)`, and independent of the number `z`
-of sampled individuals who are in no relationship. Hence the number of relationships with at least
-`d` individuals in the sample is binomial (`hasLaw_observedAtLeast`), and `z` is binomial
+individuals in the sample are independent, each of law `Bin(g, p)`, and independent of the number
+`z` of sampled individuals who are in no relationship. Hence the number of relationships with at
+least `d` individuals in the sample is binomial (`hasLaw_observedAtLeast`), and `z` is binomial
 (`hasLaw_sampledOutside`).
 -/
 
@@ -41,9 +41,11 @@ lemma tailProb_eq_real (g d : ℕ) (p : I) : tailProb g d p = Bin(g, p).real {j 
 lemma tailProb_mem (g d : ℕ) (p : I) : tailProb g d p ∈ I := by
   rw [tailProb_eq_real]; exact ⟨measureReal_nonneg, measureReal_le_one⟩
 
-/-- The probability that a variable of law `Bin(g, p)` is less than `d`, and `tailProb`, sum to one. -/
+/-- The probability that a variable of law `Bin(g, p)` is less than `d`, and `tailProb`, sum to one.
+-/
 lemma tailProb_eq_one_sub (hd : d ≤ g + 1) :
-    tailProb g d p = 1 - ∑ j ∈ Finset.range d, (g.choose j : ℝ) * (p : ℝ) ^ j * (1 - p) ^ (g - j) := by
+    tailProb g d p =
+      1 - ∑ j ∈ Finset.range d, (g.choose j : ℝ) * (p : ℝ) ^ j * (1 - p) ^ (g - j) := by
   have h1 : ∑ j ∈ Finset.range (g + 1), (g.choose j : ℝ) * (p : ℝ) ^ j * (1 - p) ^ (g - j) = 1 := by
     calc _ = ((p : ℝ) + (1 - p)) ^ g := by
           rw [add_pow]; exact Finset.sum_congr rfl fun j _ => by ring
@@ -55,6 +57,8 @@ lemma tailProb_eq_one_sub (hd : d ≤ g + 1) :
 /-- The probability that at least one of `g` individuals is in the sample. -/
 lemma tailProb_one (g : ℕ) (p : I) : tailProb g 1 p = 1 - (1 - (p : ℝ)) ^ g := by
   rw [tailProb_eq_one_sub (by omega)]; simp
+
+lemma tailProb_two_two (p : I) : tailProb 2 2 p = (p : ℝ) ^ 2 := by simp [tailProb]
 
 lemma tailProb_pos (hp : (0 : ℝ) < p) (hd : d ≤ g) : 0 < tailProb g d p := by
   have h : (g.choose g : ℝ) * (p : ℝ) ^ g * (1 - p) ^ (g - g) ≤ tailProb g d p :=
@@ -70,14 +74,14 @@ namespace Population
 variable {V : Type*} [Fintype V] [DecidableEq V] {k : ℕ} (P : Population V k) (s g t d : ℕ) (p : I)
 
 /-- The number of `g` person `s` step relationships observed in a `t` stage sample with at least `d`
-individuals in the initial sample `S`: the paper's `x_{sk} = w_{s,k,1} + ⋯ + w_{s,k,s+k}` for `d = 1`,
-and its `w_{sk} = w_{s,k,k+1} + ⋯ + w_{s,k,s+k}` for `d = k + 1`. -/
+individuals in the initial sample `S`: the paper's `x_{sk} = w_{s,k,1} + ⋯ + w_{s,k,s+k}` for
+`d = 1`, and its `w_{sk} = w_{s,k,k+1} + ⋯ + w_{s,k,s+k}` for `d = k + 1`. -/
 noncomputable def observedAtLeast (S : Set V) : ℕ := ∑ j ∈ Finset.Icc d g, P.observed s g t S j
 
 variable {P s g t d}
 
-/-- A relationship with `j ≥ 1` individuals in the sample is observed when `t` is at least its number of
-steps or at most `t` of its individuals are outside the sample. -/
+/-- A relationship with `j ≥ 1` individuals in the sample is observed when `t` is at least its
+number of steps or at most `t` of its individuals are outside the sample. -/
 lemma observed_eq {j : ℕ} (hj : 1 ≤ j) (ht : s ≤ t ∨ g ≤ j + t) (S : Set V) :
     P.observed s g t S j =
       #((P.relationships s g).filter fun A : Finset V => ((A : Set V) ∩ S).ncard = j) := by
@@ -100,7 +104,8 @@ lemma observedAtLeast_eq (hd : 1 ≤ d) (ht : s ≤ t ∨ g ≤ d + t) (S : Set 
       #((P.relationships s g).filter fun A : Finset V => d ≤ ((A : Set V) ∩ S).ncard) := by
   classical
   rw [observedAtLeast, Finset.sum_congr rfl fun j hj => P.observed_eq (t := t)
-    (hd.trans (Finset.mem_Icc.1 hj).1) (ht.imp_right fun h => by have := (Finset.mem_Icc.1 hj).1; omega) S]
+    (hd.trans (Finset.mem_Icc.1 hj).1)
+    (ht.imp_right fun h => h.trans (Nat.add_le_add_right (Finset.mem_Icc.1 hj).1 t)) S]
   rw [Finset.card_eq_sum_card_fiberwise (f := fun A : Finset V => ((A : Set V) ∩ S).ncard)
     (t := Finset.Icc d g)]
   · refine Finset.sum_congr rfl fun j hj => ?_
@@ -114,10 +119,11 @@ lemma observedAtLeast_eq (hd : 1 ≤ d) (ht : s ≤ t ∨ g ≤ d + t) (S : Set 
     exact Finset.mem_coe.2 (Finset.mem_Icc.2 ⟨hA.2, ncard_inter_le hA.1 S⟩)
 
 variable (P s g) in
-/-- The numbers of individuals of the relationships in the sample, and the trace of the sample on the
-other individuals, are independent. -/
+/-- The numbers of individuals of the relationships in the sample, and the trace of the sample on
+the other individuals, are independent. -/
 lemma iIndepFun_trace : iIndepFun (fun (i : Option (P.relationships s g)) (S : Set V) =>
-    S ∩ i.elim (⋃ A : P.relationships s g, (A.1 : Set V))ᶜ fun A => (A.1 : Set V)) setBer(Set.univ, p) :=
+    S ∩ i.elim (⋃ A : P.relationships s g, (A.1 : Set V))ᶜ fun A => (A.1 : Set V))
+      setBer(Set.univ, p) :=
   iIndepFun_inter_option (B := fun A : P.relationships s g => (A.1 : Set V)) (fun A B hAB => by
     have := P.relationships_pairwiseDisjoint s g A.2 B.2 (fun h => hAB (Subtype.ext h))
     exact Finset.disjoint_coe.2 this) p
@@ -147,8 +153,9 @@ lemma indepFun_sampledOutside : IndepFun (fun (S : Set V) (A : P.relationships s
     simp only [sampledOutside, Function.comp, Option.elim_none]
     congr 1; ext i; simp
 
-/-- The number `x` of observed relationships with at least `d` individuals in the sample is binomial,
-with parameters `M` and the probability that at least `d` given individuals out of `g` are sampled. -/
+/-- The number `x` of observed relationships with at least `d` individuals in the sample is
+binomial, with parameters `M` and the probability that at least `d` given individuals out of `g` are
+sampled. -/
 theorem hasLaw_observedAtLeast (hd : 1 ≤ d) (ht : s ≤ t ∨ g ≤ d + t) :
     HasLaw (P.observedAtLeast s g t d)
       Bin(P.numRelationships s g, ⟨tailProb g d p, tailProb_mem g d p⟩) setBer(Set.univ, p) := by

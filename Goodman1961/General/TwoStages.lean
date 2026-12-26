@@ -1,15 +1,16 @@
 module
 
 public import Goodman1961.General.Estimators
+public import Goodman1961.Namers
 
 /-!
 # Section 4: mutual relationships in a two stage one name sample
 
-The paper's example of information that the estimators for `t < s` do not use: from a two stage one name
-sample, mutual relationships are also observed when one of their individuals is in the second stage. If
-each individual who enters a mutual relationship is named by exactly two individuals, then each
-relationship has exactly two individuals outside it who name one of its members, and it is observed when
-one of these four is in the sample.
+The paper's example of information that the estimators for `t < s` do not use: from a two stage one
+name sample, mutual relationships are also observed when one of their individuals is in the second
+stage. If each individual who enters a mutual relationship is named by exactly two individuals, then
+each relationship has exactly two individuals outside it who name one of its members, and it is
+observed when one of these four is in the sample.
 -/
 
 @[expose] public section
@@ -22,8 +23,8 @@ namespace Goodman1961
 variable {V : Type*} [Fintype V] [DecidableEq V] {p : I} (P : Population V 1)
 
 open Classical in
-/-- The number of mutual relationships observed in a two stage one name sample such that one of their
-individuals, or of the individuals who name one of them, is in the initial sample. -/
+/-- The number of mutual relationships observed in a two stage one name sample such that one of
+their individuals, or of the individuals who name one of them, is in the initial sample. -/
 noncomputable def observedWithNamers (P : Population V 1) (S : Set V) : ℕ :=
   #((P.relationships 1 2).filter fun A : Finset V => (A : Set V) ⊆ P.interviewed S 2 ∧
     ∃ i ∈ S, i ∈ A ∨ ∃ j ∈ A, j ∈ P.names i)
@@ -31,33 +32,6 @@ noncomputable def observedWithNamers (P : Population V 1) (S : Set V) : ℕ :=
 section Aux
 
 variable {P}
-
-/-- The individuals who name a member of `A`. -/
-private def namers (P : Population V 1) (A : Finset V) : Finset V :=
-  Finset.univ.filter fun i => ∃ u ∈ A, u ∈ P.names i
-
-private lemma mem_namers {A : Finset V} {i : V} : i ∈ namers P A ↔ ∃ u ∈ A, u ∈ P.names i := by
-  simp [namers]
-
-omit [Fintype V] [DecidableEq V] in
-/-- In a one name sample, an individual names one individual. -/
-private lemma eq_of_mem_names {i u v : V} (hu : u ∈ P.names i) (hv : v ∈ P.names i) : u = v :=
-  Finset.card_le_one.1 (P.card_names i).le u hu v hv
-
-/-- The members of a mutual relationship name a member of it. -/
-private lemma subset_namers {A : Finset V} (hA : A ∈ P.relationships 1 2) : A ⊆ namers P A := by
-  intro i hi
-  obtain ⟨u, hu⟩ := Finset.card_pos.1 (P.card_names i ▸ one_pos)
-  exact mem_namers.2
-    ⟨u, (Population.mem_relationships.1 hA).2.names_subset le_rfl hi hu, hu⟩
-
-/-- The sets of those who name a member of one or another mutual relationship are disjoint. -/
-private lemma disjoint_namers {A B : Finset V} (hA : A ∈ P.relationships 1 2)
-    (hB : B ∈ P.relationships 1 2) (hAB : A ≠ B) : Disjoint (namers P A) (namers P B) := by
-  refine Finset.disjoint_left.2 fun i hiA hiB => ?_
-  obtain ⟨u, huA, hu⟩ := mem_namers.1 hiA
-  obtain ⟨v, hvB, hv⟩ := mem_namers.1 hiB
-  exact hAB (Population.eq_of_mem_relationships hA hB huA (eq_of_mem_names hv hu ▸ hvB))
 
 /-- If the members of a mutual relationship are each named by two individuals, four individuals name
 one of them. -/

@@ -5,9 +5,9 @@ public import Goodman1961.OneStage.Counts
 /-!
 # Section 1: binomial sampling and the number of mutual relationships
 
-The initial sample contains each individual with probability `p`, independently of the others. The ratio
-of the sample size to the population size has the expected value `p`, and its variance approaches zero as
-the population becomes infinite.
+The initial sample contains each individual with probability `p`, independently of the others. The
+ratio of the sample size to the population size has the expected value `p`, and its variance
+approaches zero as the population becomes infinite.
 -/
 
 @[expose] public section
@@ -20,8 +20,8 @@ namespace Goodman1961
 variable {V : Type*} [Fintype V] [DecidableEq V] {p : I}
 
 omit [DecidableEq V] in
-/-- **Section 1** (`s1:binomial`). Binomial sampling: each individual is in the sample with probability `p`,
-and the events that the different individuals are in the sample are independent. -/
+/-- **Section 1** (`s1:binomial`). Binomial sampling: each individual is in the sample with
+probability `p`, and the events that the different individuals are in the sample are independent. -/
 theorem binomial_sampling :
     (∀ i : V, setBer((Set.univ : Set V), p).real {S | i ∈ S} = p) ∧
       iIndepSet (fun i : V => {S : Set V | i ∈ S}) setBer(Set.univ, p) := by
@@ -44,8 +44,8 @@ private lemma hasLaw_ncard : HasLaw (fun S : Set V => S.ncard) Bin(Fintype.card 
   simpa only [Finset.coe_univ, Set.univ_inter, Finset.card_univ] using h
 
 omit [DecidableEq V] in
-/-- **Section 1** (`s1:ratio`). The ratio of the sample size to the population size has the expected value
-`p`, and the variance `p (1 - p) / N`. -/
+/-- **Section 1** (`s1:ratio`). The ratio of the sample size to the population size has the expected
+value `p`, and the variance `p (1 - p) / N`. -/
 theorem integral_variance_ratio [Nonempty V] :
     ∫ S, (S.ncard : ℝ) / Fintype.card V ∂setBer((Set.univ : Set V), p) = p ∧
       Var[fun S : Set V => (S.ncard : ℝ) / Fintype.card V; setBer(Set.univ, p)] =
@@ -58,8 +58,8 @@ theorem integral_variance_ratio [Nonempty V] :
   rw [variance_mul_const, h2]
   field_simp
 
-/-- **Section 1** (`s1:ratio-limit`). The variance of the ratio of the sample size to the population size
-approaches zero as the population becomes infinite. -/
+/-- **Section 1** (`s1:ratio-limit`). The variance of the ratio of the sample size to the population
+size approaches zero as the population becomes infinite. -/
 theorem tendsto_variance_ratio (p : I) :
     Tendsto (fun N : ℕ => Var[fun S : Set (Fin N) => (S.ncard : ℝ) / N; setBer(Set.univ, p)]) atTop
       (𝓝 0) := by
@@ -70,8 +70,8 @@ theorem tendsto_variance_ratio (p : I) :
   rw [Fintype.card_fin] at h
   exact h.symm
 
-/-- **Section 1** (`s1:mutual`). The number `M₁₁` of mutual relationships is the number of individuals `i`
-such that `θ i j = θ j i = 1` for some `j > i`. -/
+/-- **Section 1** (`s1:mutual`). The number `M₁₁` of mutual relationships is the number of
+individuals `i` such that `θ i j = θ j i = 1` for some `j > i`. -/
 theorem numRelationships_one_two {N : ℕ} (P : Population (Fin N) 1) :
     P.numRelationships 1 2 =
       #(Finset.univ.filter fun i => ∃ j, i < j ∧ j ∈ P.names i ∧ i ∈ P.names j) := by
@@ -80,7 +80,8 @@ theorem numRelationships_one_two {N : ℕ} (P : Population (Fin N) 1) :
     rw [hc] at h ⊢
     rw [Finset.mem_singleton.1 h]
   symm
-  refine Finset.card_bij (fun i _ => insert i (P.names i)) (fun i hi => ?_) (fun i hi i' hi' h => ?_)
+  refine Finset.card_bij (fun i _ => insert i (P.names i)) (fun i hi => ?_)
+    (fun i hi i' hi' h => ?_)
     fun A hA => ?_
   · obtain ⟨j, hij, h1, h2⟩ := (Finset.mem_filter.1 hi).2
     exact (mem_relationships_one_two P).2 ⟨i, j, hij.ne, by rw [hone i j h1], h1, h2⟩

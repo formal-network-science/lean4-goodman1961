@@ -1,14 +1,15 @@
 module
 
 public import Goodman1961.OneStage.KnownSize
+public import Goodman1961.Namers
 
 /-!
 # Section 2: mutual relationships observed with both individuals in the first stage
 
 The estimator `M̄₁₁` also uses the mutual relationships whose two individuals are both in the first
-stage. The mutual relationships are classified by the numbers `i ≤ j` of individuals who name one and
-the other of their two individuals and do not enter the relationship. The variance of `M̄₁₁` is at most
-that of `M̂₁₁`, and less when some relationship has `i ≥ 1`.
+stage. The mutual relationships are classified by the numbers `i ≤ j` of individuals who name one
+and the other of their two individuals and do not enter the relationship. The variance of `M̄₁₁` is
+at most that of `M̂₁₁`, and less when some relationship has `i ≥ 1`.
 -/
 
 @[expose] public section
@@ -25,16 +26,17 @@ namespace Population
 /-- The individuals outside `A` who name `u`. -/
 def outsideNamers (A : Finset V) (u : V) : Finset V := {i | i ∉ A ∧ u ∈ P.names i}
 
-/-- The number `M₁₁ᵢⱼ` of mutual relationships in the population where one of the individuals entering the
-relationship is named by `i` individuals who do not enter the relationship and the other by `j`. -/
+/-- The number `M₁₁ᵢⱼ` of mutual relationships in the population where one of the individuals
+entering the relationship is named by `i` individuals who do not enter the relationship and the
+other by `j`. -/
 def pairs (i j : ℕ) : ℕ :=
   #((P.relationships 1 2).filter fun A : Finset V => ∃ u v, u ≠ v ∧ A = {u, v} ∧
     #(P.outsideNamers A u) = i ∧ #(P.outsideNamers A v) = j)
 
 open Classical in
-/-- The number `w₁₁.ᵢⱼ` of mutual relationships observed in a one stage sample, where none, one or both of
-the individuals are in the sample, and where one of them is named by `i` individuals in the sample who
-do not enter the relationship and the other by `j`. -/
+/-- The number `w₁₁.ᵢⱼ` of mutual relationships observed in a one stage sample, where none, one or
+both of the individuals are in the sample, and where one of them is named by `i` individuals in the
+sample who do not enter the relationship and the other by `j`. -/
 noncomputable def observedPairs (S : Set V) (i j : ℕ) : ℕ :=
   #((P.relationships 1 2).filter fun A : Finset V => (A : Set V) ⊆ P.interviewed S 1 ∧
     ∃ u v, u ≠ v ∧ A = {u, v} ∧ ((P.outsideNamers A u : Set V) ∩ S).ncard = i ∧
@@ -154,86 +156,13 @@ private lemma sum_sum_pairs {R : Finset (Finset V)} (hR : ∀ A ∈ R, #A = 2) {
     · rw [ite_eq_right h5, ite_self]
   rw [Finset.sum_congr rfl h2, Finset.sum_ite_eq']
 
-omit [DecidableEq V] in
-/-- The expectation of a product of functions of the numbers of elements of pairwise disjoint sets
-in a Bernoulli random set. -/
-private lemma integral_prod_ncard_inter {ι : Type*} [Fintype ι] {B : ι → Finset V}
-    (hB : Pairwise (Function.onFun Disjoint B)) (f : ι → ℕ → ℝ) :
-    ∫ S, ∏ i, f i ((B i : Set V) ∩ S).ncard ∂setBer(Set.univ, p) =
-      ∏ i, ∫ x, f i x ∂Bin(#(B i), p) := by
-  have hB' : Pairwise (Function.onFun Disjoint fun i => (B i : Set V)) := fun i j hij =>
-    Finset.disjoint_coe.2 (hB hij)
-  have h := (iIndepFun_inter hB' p).integral_fun_prod_comp (f := fun i T => f i T.ncard)
-    (fun _ => Measurable.of_discrete.aemeasurable)
-    (fun _ => Measurable.of_discrete.aestronglyMeasurable)
-  simp_rw [Set.inter_comm _ (B _ : Set V)] at h
-  rw [h]
-  exact Finset.prod_congr rfl fun i _ => (hasLaw_ncard_inter (B i) p).integral_comp (f := f i)
-    Measurable.of_discrete.aestronglyMeasurable
-
-omit [DecidableEq V] in
-/-- The covariance of two functions of a Bernoulli random set on a finite type. -/
-private lemma covariance_eq_integral_mul_sub (X Y : Set V → ℝ) :
-    cov[X, Y; setBer(Set.univ, p)] = ∫ S, X S * Y S ∂setBer(Set.univ, p) -
-      (∫ S, X S ∂setBer(Set.univ, p)) * ∫ S, Y S ∂setBer(Set.univ, p) :=
-  covariance_eq_sub (memLp_two_of_finite X) (memLp_two_of_finite Y)
-
-omit [DecidableEq V] in
-/-- The covariance of two sums over the same indices `i`, whose terms depend only on the traces of
-the Bernoulli random set on pairwise disjoint sets `B i`, is the sum of the covariances. -/
-private lemma covariance_sum_of_trace {ι : Type*} {R : Finset ι} {B : ι → Set V}
-    (hB : ∀ i ∈ R, ∀ j ∈ R, i ≠ j → Disjoint (B i) (B j)) {f g : ι → Set V → ℝ}
-    (hf : ∀ i ∈ R, ∀ S, f i (S ∩ B i) = f i S) (hg : ∀ i ∈ R, ∀ S, g i (S ∩ B i) = g i S) :
-    cov[fun S => ∑ i ∈ R, f i S, fun S => ∑ i ∈ R, g i S; setBer(Set.univ, p)] =
-      ∑ i ∈ R, cov[f i, g i; setBer(Set.univ, p)] := by
-  classical
-  rw [covariance_fun_sum_fun_sum' (fun i _ => memLp_two_of_finite _)
-    fun i _ => memLp_two_of_finite _]
-  refine Finset.sum_congr rfl fun i hi => ?_
-  refine Finset.sum_eq_single_of_mem i hi fun j hj hji => ?_
-  have h := (iIndepFun_inter (B := fun l : R => B l.1) (fun l m hlm => hB l.1 l.2 m.1 m.2
-    fun e => hlm (Subtype.ext e)) p).indepFun (i := ⟨i, hi⟩) (j := ⟨j, hj⟩)
-    fun e => hji (congrArg Subtype.val e).symm
-  have h' := h.comp (φ := f i) (ψ := g j) .of_discrete .of_discrete
-  have e1 : f i ∘ (fun S => S ∩ B i) = f i := funext (hf i hi)
-  have e2 : g j ∘ (fun S => S ∩ B j) = g j := funext (hg j hj)
-  rw [e1, e2] at h'
-  exact h'.covariance_eq_zero (memLp_two_of_finite _) (memLp_two_of_finite _)
-
-omit [Fintype V] [DecidableEq V] in
-/-- An individual names one individual. -/
-private lemma eq_of_mem_names {i u v : V} (hu : u ∈ P.names i) (hv : v ∈ P.names i) : u = v :=
-  Finset.card_le_one.1 (P.card_names i).le u hu v hv
-
-/-- The individuals who name a member of `A`. -/
-private def namers (P : Population V 1) (A : Finset V) : Finset V :=
-  Finset.univ.filter fun i => ∃ u ∈ A, u ∈ P.names i
-
-private lemma mem_namers {A : Finset V} {i : V} : i ∈ namers P A ↔ ∃ u ∈ A, u ∈ P.names i := by
-  simp [namers]
-
 private lemma mem_outsideNamers {A : Finset V} {u i : V} :
     i ∈ P.outsideNamers A u ↔ i ∉ A ∧ u ∈ P.names i := by
   simp [Population.outsideNamers]
 
-/-- The members of a mutual relationship name a member of it. -/
-private lemma subset_namers {A : Finset V} (hA : A ∈ P.relationships 1 2) : A ⊆ namers P A := by
-  intro i hi
-  obtain ⟨u, hu⟩ := Finset.card_pos.1 (P.card_names i ▸ one_pos)
-  exact mem_namers.2
-    ⟨u, (Population.mem_relationships.1 hA).2.names_subset le_rfl hi hu, hu⟩
-
 private lemma outsideNamers_subset_namers {A : Finset V} {u : V} (hu : u ∈ A) :
     P.outsideNamers A u ⊆ namers P A := fun _ hi =>
   mem_namers.2 ⟨u, hu, (mem_outsideNamers.1 hi).2⟩
-
-/-- The sets of those who name a member of one or another mutual relationship are disjoint. -/
-private lemma disjoint_namers {A B : Finset V} (hA : A ∈ P.relationships 1 2)
-    (hB : B ∈ P.relationships 1 2) (hAB : A ≠ B) : Disjoint (namers P A) (namers P B) := by
-  refine Finset.disjoint_left.2 fun i hiA hiB => ?_
-  obtain ⟨u, huA, hu⟩ := mem_namers.1 hiA
-  obtain ⟨v, hvB, hv⟩ := mem_namers.1 hiB
-  exact hAB (Population.eq_of_mem_relationships hA hB huA (eq_of_mem_names hv hu ▸ hvB))
 
 private lemma card_outsideNamers_le (A : Finset V) (u : V) :
     #(P.outsideNamers A u) ≤ Fintype.card V := Finset.card_le_univ _
@@ -483,7 +412,7 @@ private lemma covariance_indicators {A : Finset V} (hA : A ∈ P.relationships 1
       bothProb p P A * (1 - bothProb p P A) ∧
     cov[sampledNotBoth P A, bothNamed P A; setBer(Set.univ, p)] =
       -((1 - (1 - (p : ℝ)) ^ 2) * (1 - bothProb p P A) * bothProb p P A) := by
-  refine ⟨?_, ?_, ?_⟩ <;> rw [covariance_eq_integral_mul_sub]
+  refine ⟨?_, ?_, ?_⟩ <;> rw [covariance_setBernoulli_eq_sub]
   · have h : ∀ S, sampledNotBoth P A S * sampledNotBoth P A S = sampledNotBoth P A S := fun S => by
       rw [sampledNotBoth_eq]; split_ifs <;> simp
     simp_rw [h]
@@ -755,9 +684,10 @@ private lemma le_card_outsideNamers_twoStars (m : ℕ) {u : Fin (2 * m + 2)} (hu
 
 end Aux
 
-/-- **Section 2** (`s2:wdot`). The number `w₁₁.` of mutual relationships observed, with none, one or both of
-the individuals in the sample, is `w₁₁₀ + w₁₁₁ + w₁₁₂`, and it is `∑_{i ≥ 0} w₁₁.ᵢ. = w₁₁.₀. + w₁₁.₊.`. The
-relationships counted in `w₁₁.₀.` have one individual or both in the sample. -/
+/-- **Section 2** (`s2:wdot`). The number `w₁₁.` of mutual relationships observed, with none, one or
+both of the individuals in the sample, is `w₁₁₀ + w₁₁₁ + w₁₁₂`, and it is
+`∑_{i ≥ 0} w₁₁.ᵢ. = w₁₁.₀. + w₁₁.₊.`. The relationships counted in `w₁₁.₀.` have one individual or
+both in the sample. -/
 theorem observed_pairs_sum (S : Set V) :
     P.observed 1 2 1 S 0 + P.observed 1 2 1 S 1 + P.observed 1 2 1 S 2 =
         ∑ i ∈ Finset.range (Fintype.card V + 1), P.observedPairsFrom S i ∧
@@ -829,8 +759,8 @@ theorem integral_observedPairs :
   · rw [integral_pos, sum_pos_eq_sum_range _ _ fun j => by simp]
     exact (sum_range_popPairs _ _ fun A _ u v huv e => by rw [e, bothProb_pair huv]).symm
 
-/-- **Section 2** (`s2:bar-unbiased`). `M̄₁₁ = w₁₁.₀. / (1 - q ^ 2) + w₁₁.₊.` is an unbiased estimator of
-`M₁₁`. -/
+/-- **Section 2** (`s2:bar-unbiased`). `M̄₁₁ = w₁₁.₀. / (1 - q ^ 2) + w₁₁.₊.` is an unbiased
+estimator of `M₁₁`. -/
 theorem integral_Mbar (hp : (0 : ℝ) < p) :
     ∫ S, Mbar p P S ∂setBer(Set.univ, p) = (P.numRelationships 1 2 : ℝ) := by
   have hc := (one_sub_sq_pos hp).ne'
@@ -843,7 +773,8 @@ theorem integral_Mbar (hp : (0 : ℝ) < p) :
   rw [Population.pairsFrom, Nat.cast_sum, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun j _ => by ring
 
-/-- **Section 2** (`s2:bar-moments`). The variances of `w₁₁.₀.` and `w₁₁.₊.` and their covariance. -/
+/-- **Section 2** (`s2:bar-moments`). The variances of `w₁₁.₀.` and `w₁₁.₊.` and their covariance.
+-/
 theorem variance_observedPairs :
     Var[fun S => (P.observedPairsFrom S 0 : ℝ); setBer(Set.univ, p)] =
       (1 - (1 - (p : ℝ)) ^ 2) * ∑ i ∈ Finset.range (Fintype.card V + 1),
@@ -997,12 +928,13 @@ theorem Mbar_eq_Mhat (h : ∀ i j, 1 ≤ i → i ≤ j → P.pairs i j = 0) (S :
   · simp [h2]
   · simp [h2, Nat.one_le_iff_ne_zero]
 
-/-- **Section 2** (`s2:bar-1111`). If `M₁₁ᵢⱼ = 0` for all `i ≥ 1` except `M₁₁₁₁`, the variance of `M̄₁₁` is
-`(M₁₁ - M₁₁₁₁ p ^ 2) q ^ 2 / (1 - q ^ 2)`, and the ratio of the variances of `M̄₁₁` and `M̂₁₁` is
-`1 - p ^ 2 (M₁₁₁₁ / M₁₁)`. The relative decrease in the variance is at most `p ^ 2`, which is attained only
-when `M₁₁₁₁ = M₁₁`, that is, when `M₁₁₀. = 0`. -/
+/-- **Section 2** (`s2:bar-1111`). If `M₁₁ᵢⱼ = 0` for all `i ≥ 1` except `M₁₁₁₁`, the variance of
+`M̄₁₁` is `(M₁₁ - M₁₁₁₁ p ^ 2) q ^ 2 / (1 - q ^ 2)`, and the ratio of the variances of `M̄₁₁` and
+`M̂₁₁` is `1 - p ^ 2 (M₁₁₁₁ / M₁₁)`. The relative decrease in the variance is at most `p ^ 2`, which
+is attained only when `M₁₁₁₁ = M₁₁`, that is, when `M₁₁₀. = 0`. -/
 theorem variance_Mbar_of_pairs_one_one (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1)
-    (h : ∀ i j, 1 ≤ i → i ≤ j → (i, j) ≠ (1, 1) → P.pairs i j = 0) (hM : 1 ≤ P.numRelationships 1 2) :
+    (h : ∀ i j, 1 ≤ i → i ≤ j → (i, j) ≠ (1, 1) → P.pairs i j = 0)
+    (hM : 1 ≤ P.numRelationships 1 2) :
     Var[Mbar p P; setBer(Set.univ, p)] =
       ((P.numRelationships 1 2 : ℝ) - P.pairs 1 1 * p ^ 2) * (1 - p) ^ 2 / (1 - (1 - p) ^ 2) ∧
     Var[Mbar p P; setBer(Set.univ, p)] / Var[Mhat p P; setBer(Set.univ, p)] =
@@ -1058,8 +990,8 @@ theorem variance_Mbar_of_pairs_one_one (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 
       Nat.cast_inj]
   · omega
 
-/-- **Section 2** (`s2:bar-large`). For some values of the `M₁₁ᵢⱼ`, the relative decrease in the variance is
-large: it can be arbitrarily close to one, whatever the sampling fraction. -/
+/-- **Section 2** (`s2:bar-large`). For some values of the `M₁₁ᵢⱼ`, the relative decrease in the
+variance is large: it can be arbitrarily close to one, whatever the sampling fraction. -/
 theorem exists_large_decrease (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) {ε : ℝ} (hε : 0 < ε) :
     ∃ (N : ℕ) (Q : Population (Fin N) 1), 1 ≤ Q.numRelationships 1 2 ∧
       1 - ε < 1 - Var[Mbar p Q; setBer(Set.univ, p)] / Var[Mhat p Q; setBer(Set.univ, p)] := by
@@ -1097,8 +1029,8 @@ theorem exists_large_decrease (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) {ε : 
       (by rw [relationships_twoStars]; exact Finset.mem_singleton_self _)] at h4
   nlinarith [sq_nonneg ((1 - (p : ℝ)) ^ m)]
 
-/-- **Section 2** (`s2:bar-le`). The variance of `M̂₁₁` is greater than or equal to that of `M̄₁₁`, and it is
-greater whenever `M₁₁ > M₁₁₀.`. -/
+/-- **Section 2** (`s2:bar-le`). The variance of `M̂₁₁` is greater than or equal to that of `M̄₁₁`,
+and it is greater whenever `M₁₁ > M₁₁₀.`. -/
 theorem variance_Mbar_le (hp : (0 : ℝ) < p) :
     Var[Mbar p P; setBer(Set.univ, p)] ≤ Var[Mhat p P; setBer(Set.univ, p)] ∧
       ((p : ℝ) < 1 → P.pairsFrom 0 < P.numRelationships 1 2 →

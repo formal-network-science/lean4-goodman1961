@@ -1,16 +1,16 @@
 module
 
-public import Goodman1961.Basic.Probability.Multinomial
+public import Goodman1961.Multinomial
 public import Goodman1961.General.Estimators
 
 /-!
 # Section 2: unbiased linear estimators of the number of mutual relationships
 
 One stage and one name, `s = k = 1`. The number `M₁₁` of mutual relationships is estimated from the
-number `y` of individuals in the sample who enter mutual relationships, from the numbers `y₁` and `y₂` of
-those whose partner is outside and inside the sample, and from the number `x₁₁ = y₂ / 2 + y₁` of mutual
-relationships observed. Among the unbiased linear functions of `y₁` and `y₂`, the last has the smallest
-variance.
+number `y` of individuals in the sample who enter mutual relationships, from the numbers `y₁` and
+`y₂` of those whose partner is outside and inside the sample, and from the number
+`x₁₁ = y₂ / 2 + y₁` of mutual relationships observed. Among the unbiased linear functions of `y₁`
+and `y₂`, the last has the smallest variance.
 -/
 
 @[expose] public section
@@ -27,20 +27,20 @@ namespace Population
 /-- The number `y` of individuals in the sample who enter mutual relationships. -/
 noncomputable def y (S : Set V) : ℕ := {i ∈ S | ∃ A ∈ P.relationships 1 2, i ∈ A}.ncard
 
-/-- The number `y₁` of individuals in the sample who enter mutual relationships with individuals who do
-not appear in the sample. -/
+/-- The number `y₁` of individuals in the sample who enter mutual relationships with individuals who
+do not appear in the sample. -/
 noncomputable def y₁ (S : Set V) : ℕ :=
   {i ∈ S | ∃ A ∈ P.relationships 1 2, i ∈ A ∧ ∃ j ∈ A, j ∉ S}.ncard
 
-/-- The number `y₂` of individuals in the sample who enter mutual relationships with other individuals
-in the sample. -/
+/-- The number `y₂` of individuals in the sample who enter mutual relationships with other
+individuals in the sample. -/
 noncomputable def y₂ (S : Set V) : ℕ :=
   {i ∈ S | ∃ A ∈ P.relationships 1 2, i ∈ A ∧ (A : Set V) ⊆ S}.ncard
 
 end Population
 
-/-- **Section 1** (`s1:mutual`). The mutual relationships are the pairs of individuals who would name
-each other. -/
+/-- **Section 1** (`s1:mutual`). The mutual relationships are the pairs of individuals who would
+name each other. -/
 theorem mem_relationships_one_two {A : Finset V} :
     A ∈ P.relationships 1 2 ↔ ∃ i j, i ≠ j ∧ A = {i, j} ∧ j ∈ P.names i ∧ i ∈ P.names j := by
   have h := relationships_one_eq_cliques P
@@ -62,24 +62,17 @@ theorem mem_relationships_one_two {A : Finset V} :
     · rw [hone a j hij hj]; ext b; simp; grind
     · rw [Finset.mem_singleton.1 ha, hone j i hij.symm hi]; ext b; simp; grind
 
-/-- **Section 2** (`s2:members`). The number of individuals who enter mutual relationships is `2 M₁₁`, so
-`2 M₁₁ + T₁₁ = N`. -/
+/-- **Section 2** (`s2:members`). The number of individuals who enter mutual relationships is
+`2 M₁₁`, so `2 M₁₁ + T₁₁ = N`. -/
 theorem card_members :
-    #(Finset.univ.filter fun i : V => ∃ A ∈ P.relationships 1 2, i ∈ A) = 2 * P.numRelationships 1 2 ∧
+    #(Finset.univ.filter fun i : V => ∃ A ∈ P.relationships 1 2, i ∈ A) =
+      2 * P.numRelationships 1 2 ∧
       2 * P.numRelationships 1 2 + P.numOutside 1 2 = Fintype.card V := by
-  have h := P.mul_numRelationships_add_numOutside 1 2
-  refine ⟨?_, h⟩
-  have h2 := Finset.card_filter_add_card_filter_not (s := Finset.univ)
-    fun i : V => ∃ A ∈ P.relationships 1 2, i ∈ A
-  have h3 : #(Finset.univ.filter fun i : V => ¬ ∃ A ∈ P.relationships 1 2, i ∈ A) =
-      P.numOutside 1 2 := by
-    rw [Population.numOutside]; congr 1; ext i; simp
-  rw [h3, Finset.card_univ] at h2
-  omega
+  exact ⟨P.card_filter_exists_mem_relationships 1 2, P.mul_numRelationships_add_numOutside 1 2⟩
 
-/-- The relationships counted by the individuals of the sample: the number of sampled individuals who are
-in a relationship with the property `q` is the sum over these relationships of their numbers of
-individuals in the sample. -/
+/-- The relationships counted by the individuals of the sample: the number of sampled individuals
+who are in a relationship with the property `q` is the sum over these relationships of their numbers
+of individuals in the sample. -/
 private lemma ncard_members_eq_sum (S : Set V) (q : Finset V → Prop) [DecidablePred q] :
     {i ∈ S | ∃ A ∈ P.relationships 1 2, i ∈ A ∧ q A}.ncard =
       ∑ A ∈ (P.relationships 1 2).filter q, ((A : Set V) ∩ S).ncard := by
@@ -136,9 +129,9 @@ private lemma y₁_eq (S : Set V) : P.y₁ S = P.observed 1 2 1 S 1 := by
   simp only [h, subset_iff_ncard hA]
   split_ifs <;> omega
 
-/-- **Section 2** (`s2:counts`). `y = y₁ + y₂`, and `y₂ / 2 = w₁₁₂` and `y₁ = w₁₁₁` are the numbers of
-mutual relationships observed with both individuals and with only one individual in the sample. The
-number of mutual relationships observed is `x₁₁ = y₂ / 2 + y₁`. -/
+/-- **Section 2** (`s2:counts`). `y = y₁ + y₂`, and `y₂ / 2 = w₁₁₂` and `y₁ = w₁₁₁` are the numbers
+of mutual relationships observed with both individuals and with only one individual in the sample.
+The number of mutual relationships observed is `x₁₁ = y₂ / 2 + y₁`. -/
 theorem counts (S : Set V) :
     P.y S = P.y₁ S + P.y₂ S ∧ P.y₂ S = 2 * P.observed 1 2 1 S 2 ∧ P.y₁ S = P.observed 1 2 1 S 1 ∧
       P.observedAtLeast 1 2 1 1 S = P.observed 1 2 1 S 2 + P.observed 1 2 1 S 1 := by
@@ -154,15 +147,16 @@ theorem counts (S : Set V) :
   have h2 := Population.ncard_inter_le hA S
   split_ifs <;> omega
 
-/-- **Section 2** (`s2:y`). The variable `y` has a binomial distribution with expected value `2 M₁₁ p`,
-so `y / (2 p)` is an unbiased estimator of `M₁₁`. -/
+/-- **Section 2** (`s2:y`). The variable `y` has a binomial distribution with expected value
+`2 M₁₁ p`, so `y / (2 p)` is an unbiased estimator of `M₁₁`. -/
 theorem hasLaw_y :
     HasLaw P.y Bin(2 * P.numRelationships 1 2, p) setBer(Set.univ, p) ∧
       ∫ S, (P.y S : ℝ) ∂setBer(Set.univ, p) = 2 * P.numRelationships 1 2 * p ∧
       (0 < (p : ℝ) →
         ∫ S, (P.y S : ℝ) / (2 * (p : ℝ)) ∂setBer(Set.univ, p) = (P.numRelationships 1 2 : ℝ)) := by
   have hlaw : HasLaw P.y Bin(2 * P.numRelationships 1 2, p) setBer(Set.univ, p) := by
-    have h := hasLaw_ncard_inter (Finset.univ.filter fun i : V => ∃ A ∈ P.relationships 1 2, i ∈ A) p
+    have h :=
+      hasLaw_ncard_inter (Finset.univ.filter fun i : V => ∃ A ∈ P.relationships 1 2, i ∈ A) p
     rw [(card_members P).1] at h
     refine h.congr (.of_forall fun S => ?_)
     simp only [Population.y]
@@ -172,8 +166,6 @@ theorem hasLaw_y :
   refine ⟨hlaw, hE, fun hp => ?_⟩
   rw [integral_div, hE]
   field_simp
-
-private lemma tailProb_two_two (p : I) : tailProb 2 2 p = (p : ℝ) ^ 2 := by simp [tailProb]
 
 private lemma observedAtLeast_two (S : Set V) (t : ℕ) :
     P.observedAtLeast 1 2 t 2 S = P.observed 1 2 t S 2 := by simp [Population.observedAtLeast]
@@ -236,7 +228,8 @@ theorem hasLaw_y₁ :
       HasLaw P.y₁ Bin(P.numRelationships 1 2, r) setBer(Set.univ, p)) ∧
       ∫ S, (P.y₁ S : ℝ) ∂setBer(Set.univ, p) = P.numRelationships 1 2 * (2 * p * (1 - p)) ∧
       (0 < (p : ℝ) → (p : ℝ) < 1 →
-        ∫ S, (P.y₁ S : ℝ) / (2 * p * (1 - p)) ∂setBer(Set.univ, p) = (P.numRelationships 1 2 : ℝ)) := by
+        ∫ S, (P.y₁ S : ℝ) / (2 * p * (1 - p)) ∂setBer(Set.univ, p) =
+          (P.numRelationships 1 2 : ℝ)) := by
   obtain ⟨r, hr, h⟩ := hasLaw_observed_one (p := p) P
   have hlaw := h.congr (.of_forall (y₁_eq P))
   have hE := Population.integral_natCast p hlaw
@@ -252,7 +245,8 @@ theorem integral_y_eq :
         ∫ S, (P.y₁ S : ℝ) ∂setBer(Set.univ, p) + ∫ S, (P.y₂ S : ℝ) ∂setBer(Set.univ, p) ∧
       ∫ S, (P.y₁ S : ℝ) ∂setBer(Set.univ, p) + ∫ S, (P.y₂ S : ℝ) ∂setBer(Set.univ, p) =
         P.numRelationships 1 2 * (2 * p * (1 - p) + 2 * p ^ 2) ∧
-      P.numRelationships 1 2 * (2 * (p : ℝ) * (1 - p) + 2 * p ^ 2) = 2 * P.numRelationships 1 2 * p := by
+      P.numRelationships 1 2 * (2 * (p : ℝ) * (1 - p) + 2 * p ^ 2) =
+        2 * P.numRelationships 1 2 * p := by
   have h2 : ∫ S, (P.y₂ S : ℝ) ∂setBer(Set.univ, p) = 2 * (P.numRelationships 1 2 * p ^ 2) := by
     rw [← (hasLaw_y₂ P).2.1, integral_div]; ring
   refine ⟨?_, by rw [(hasLaw_y₁ P).2.1, h2]; ring, by ring⟩
@@ -261,9 +255,9 @@ theorem integral_y_eq :
   beta_reduce
   rw [(counts P S).1]; push_cast; rfl
 
-/-- **Section 2** (`s2:x`). The number `x₁₁` of mutual relationships observed has a binomial distribution
-with expected value `M₁₁ (1 - q ^ 2)`, so `M̂₁₁ = x₁₁ / (1 - q ^ 2) = x₁₁ / (p (2 - p))` is an unbiased
-estimator of `M₁₁`. -/
+/-- **Section 2** (`s2:x`). The number `x₁₁` of mutual relationships observed has a binomial
+distribution with expected value `M₁₁ (1 - q ^ 2)`, so
+`M̂₁₁ = x₁₁ / (1 - q ^ 2) = x₁₁ / (p (2 - p))` is an unbiased estimator of `M₁₁`. -/
 theorem hasLaw_x₁₁ :
     (∃ r : I, (r : ℝ) = 1 - (1 - (p : ℝ)) ^ 2 ∧
       HasLaw (P.observedAtLeast 1 2 1 1) Bin(P.numRelationships 1 2, r) setBer(Set.univ, p)) ∧
@@ -280,8 +274,8 @@ theorem hasLaw_x₁₁ :
   exact h
 
 /-- **Section 2** (`s2:zero`). When the observed values of `y₁` and `y₂` are both zero, all four
-estimators give zero; in particular if no individual appears in the sample, which has the probability
-`q ^ N`. -/
+estimators give zero; in particular if no individual appears in the sample, which has the
+probability `q ^ N`. -/
 theorem estimators_eq_zero :
     (∀ S : Set V, P.y₁ S = 0 → P.y₂ S = 0 →
       (P.y S : ℝ) / (2 * p) = 0 ∧ (P.y₂ S : ℝ) / (2 * p ^ 2) = 0 ∧
@@ -304,12 +298,13 @@ theorem estimators_eq_zero :
     rw [h, Set.ofPred_eq_eq_singleton, binomial_real_singleton]
     simp
 
-/-- **Section 2** (`s2:zero-limit`). The probability `q ^ N` of an empty sample is very small when `N` is
-large. -/
+/-- **Section 2** (`s2:zero-limit`). The probability `q ^ N` of an empty sample is very small when
+`N` is large. -/
 theorem tendsto_empty_sample (hp : (0 : ℝ) < p) :
     Tendsto (fun N : ℕ => setBer((Set.univ : Set (Fin N)), p).real {∅}) atTop (𝓝 0) := by
   have h (N : ℕ) : setBer((Set.univ : Set (Fin N)), p).real {∅} = (1 - (p : ℝ)) ^ N := by
-    have h := (hasLaw_ncard_inter (Finset.univ : Finset (Fin N)) p).measureReal_eq (p := fun j => j = 0)
+    have h :=
+      (hasLaw_ncard_inter (Finset.univ : Finset (Fin N)) p).measureReal_eq (p := fun j => j = 0)
       .of_discrete
     have h0 : {S : Set (Fin N) | (((Finset.univ : Finset (Fin N)) : Set (Fin N)) ∩ S).ncard = 0} =
         {∅} := by
@@ -324,7 +319,8 @@ theorem tendsto_empty_sample (hp : (0 : ℝ) < p) :
 
 private lemma integral_linear (a b c : ℝ) :
     ∫ S, (a + b * P.y₁ S + c * P.y₂ S) ∂setBer(Set.univ, p) =
-      a + b * (P.numRelationships 1 2 * (2 * p * (1 - p))) + c * (2 * (P.numRelationships 1 2 * p ^ 2)) := by
+      a + b * (P.numRelationships 1 2 * (2 * p * (1 - p))) + c *
+        (2 * (P.numRelationships 1 2 * p ^ 2)) := by
   have h2 : ∫ S, (P.y₂ S : ℝ) ∂setBer(Set.univ, p) = 2 * (P.numRelationships 1 2 * p ^ 2) := by
     rw [← (hasLaw_y₂ P).2.1, integral_div]; ring
   rw [integral_add (integrable_of_finite' _) (integrable_of_finite' _),
@@ -332,8 +328,9 @@ private lemma integral_linear (a b c : ℝ) :
     integral_const_mul, (hasLaw_y₁ P).2.1, h2]
   simp
 
-/-- **Section 2** (`s2:linear`). All linear functions of `y₁` and `y₂` that are unbiased estimators of
-`M₁₁` are of the form `M̂(A) = A Y₁ + (1 - A) Y₂`, where `Y₁ = y₁ / (2 p q)` and `Y₂ = y₂ / (2 p ^ 2)`. -/
+/-- **Section 2** (`s2:linear`). All linear functions of `y₁` and `y₂` that are unbiased estimators
+of `M₁₁` are of the form `M̂(A) = A Y₁ + (1 - A) Y₂`, where `Y₁ = y₁ / (2 p q)` and
+`Y₂ = y₂ / (2 p ^ 2)`. -/
 theorem unbiased_linear_iff (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) (a b c : ℝ) :
     (∀ (N : ℕ) (Q : Population (Fin N) 1),
       ∫ S, (a + b * Q.y₁ S + c * Q.y₂ S) ∂setBer(Set.univ, p) = Q.numRelationships 1 2) ↔
@@ -345,7 +342,8 @@ theorem unbiased_linear_iff (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) (a b c :
   · intro h
     obtain ⟨N₀, Q₀, hM₀, -⟩ := Population.exists_population (s := 1) (k := 1) le_rfl le_rfl 0 0
       (Or.inr (by simp [Population.Exceptional]))
-    obtain ⟨N₁, Q₁, hM₁, -⟩ := Population.exists_population (s := 1) (k := 1) le_rfl le_rfl 1 0 (Or.inl le_rfl)
+    obtain ⟨N₁, Q₁, hM₁, -⟩ :=
+      Population.exists_population (s := 1) (k := 1) le_rfl le_rfl 1 0 (Or.inl le_rfl)
     have h0 := h N₀ Q₀
     have h1 := h N₁ Q₁
     rw [show Q₀.numRelationships 1 2 = 0 from hM₀] at h0
@@ -368,9 +366,9 @@ theorem unbiased_linear_iff (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) (a b c :
     field_simp
     ring
 
-/-- **Section 2** (`s2:trinomial`). The sampling scheme divides the `M₁₁` pairs into a trinomial with
-probabilities `p ^ 2` (both individuals in the sample), `2 p q` (just one in) and `q ^ 2` (neither in):
-`y₂ / 2` is the number in the first cell and `y₁` the number in the second. -/
+/-- **Section 2** (`s2:trinomial`). The sampling scheme divides the `M₁₁` pairs into a trinomial
+with probabilities `p ^ 2` (both individuals in the sample), `2 p q` (just one in) and `q ^ 2`
+(neither in): `y₂ / 2` is the number in the first cell and `y₁` the number in the second. -/
 theorem trinomial (a b : ℕ) (hab : a + b ≤ P.numRelationships 1 2) :
     setBer(Set.univ, p).real {S | P.y₂ S = 2 * a ∧ P.y₁ S = b} =
       ((P.numRelationships 1 2)! : ℝ) / (a ! * b ! * (P.numRelationships 1 2 - (a + b))!) *
@@ -422,15 +420,18 @@ theorem trinomial (a b : ℕ) (hab : a + b ≤ P.numRelationships 1 2) :
   change (multinomialMeasure _ _).real {c | (fun j => c (some j)) = _} = _
   rw [multinomialMeasure_real_counts _ _ _ (by rw [hs]; omega), hs, hf, hnone]
   simp only [cellLaw_real_some]
-  rw [hprod fun j => (((2 : ℕ).choose j : ℝ) * (p : ℝ) ^ j * (1 - p) ^ (2 - j)) ^ if j = 1 then b else a]
+  rw [hprod fun j => (((2 : ℕ).choose j : ℝ) * (p : ℝ) ^ j * (1 - p) ^ (2 - j)) ^
+    if j = 1 then b else a]
   simp only [reduceIte, OfNat.ofNat_ne_one, add_comm b a]
   norm_num
   ring
 
 omit [DecidableEq V] in
-private lemma memLp (f : Set V → ℝ) : MemLp f 2 setBer((Set.univ : Set V), p) := memLp_two_of_finite f
+private lemma memLp (f : Set V → ℝ) : MemLp f 2 setBer((Set.univ : Set V), p) :=
+  memLp_two_of_finite f
 
-/-- The second moments of `y₁ = w₁₁₁` and `y₂ / 2 = w₁₁₂` are those of the counts of a multinomial. -/
+/-- The second moments of `y₁ = w₁₁₁` and `y₂ / 2 = w₁₁₂` are those of the counts of a multinomial.
+-/
 private lemma covariance_observed (a b : Finset.Icc 1 2) :
     cov[fun S => (P.observed 1 2 1 S a : ℝ), fun S => (P.observed 1 2 1 S b : ℝ);
         setBer(Set.univ, p)] =
@@ -464,15 +465,16 @@ private lemma variance_half_y₂ : Var[fun S => (P.y₂ S : ℝ) / 2; setBer(Set
   simp_rw [y₂_eq, Nat.cast_mul, Nat.cast_ofNat, mul_div_cancel_left₀ _ (two_ne_zero' ℝ)]
   rw [h]; ring
 
-private lemma covariance_y : cov[fun S => (P.y₁ S : ℝ), fun S => (P.y₂ S : ℝ) / 2; setBer(Set.univ, p)] =
+private lemma covariance_y :
+    cov[fun S => (P.y₁ S : ℝ), fun S => (P.y₂ S : ℝ) / 2; setBer(Set.univ, p)] =
     -(P.numRelationships 1 2 * (2 * p * (1 - p)) * p ^ 2) := by
   have h := covariance_observed (p := p) P ⟨1, by simp⟩ ⟨2, by simp⟩
   rw [(cellLaw_two p).1, (cellLaw_two p).2, ite_eq_right (by simp)] at h
   simp_rw [y₁_eq, y₂_eq, Nat.cast_mul, Nat.cast_ofNat, mul_div_cancel_left₀ _ (two_ne_zero' ℝ)]
   rw [h]; ring
 
-/-- **Section 2** (`s2:moments`). The variances of `Y₁ = y₁ / (2 p q)` and `Y₂ = y₂ / (2 p ^ 2)`, and their
-covariance `-M₁₁`. -/
+/-- **Section 2** (`s2:moments`). The variances of `Y₁ = y₁ / (2 p q)` and `Y₂ = y₂ / (2 p ^ 2)`,
+and their covariance `-M₁₁`. -/
 theorem variance_Y (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) :
     Var[fun S => (P.y₁ S : ℝ) / (2 * p * (1 - p)); setBer(Set.univ, p)] =
         P.numRelationships 1 2 * (1 - 2 * p * (1 - p)) / (2 * p * (1 - p)) ∧
@@ -481,7 +483,8 @@ theorem variance_Y (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) :
       cov[fun S => (P.y₁ S : ℝ) / (2 * p * (1 - p)), fun S => (P.y₂ S : ℝ) / (2 * p ^ 2);
         setBer(Set.univ, p)] = -P.numRelationships 1 2 := by
   have hq : (0 : ℝ) < 1 - p := by linarith
-  have h2 : (fun S => (P.y₂ S : ℝ) / (2 * p ^ 2)) = fun S => (P.y₂ S : ℝ) / 2 * (1 / (p : ℝ) ^ 2) := by
+  have h2 : (fun S => (P.y₂ S : ℝ) / (2 * p ^ 2)) =
+      fun S => (P.y₂ S : ℝ) / 2 * (1 / (p : ℝ) ^ 2) := by
     ext S; field_simp
   have h1 : (fun S => (P.y₁ S : ℝ) / (2 * p * (1 - p))) =
       fun S => (P.y₁ S : ℝ) * (1 / (2 * (p : ℝ) * (1 - p))) := by
@@ -509,8 +512,8 @@ theorem variance_linear (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) (A : ℝ) :
   · field_simp
     ring
 
-/-- **Section 2** (`s2:minA`). `A = 2 q / (p + 2 q)` minimizes the variance of `M̂(A)`, and it is the only
-value that does if there is a mutual relationship. -/
+/-- **Section 2** (`s2:minA`). `A = 2 q / (p + 2 q)` minimizes the variance of `M̂(A)`, and it is
+the only value that does if there is a mutual relationship. -/
 theorem variance_linear_min (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) (A : ℝ) :
     Var[fun S => 2 * (1 - (p : ℝ)) / (p + 2 * (1 - p)) * ((P.y₁ S : ℝ) / (2 * p * (1 - p))) +
           (1 - 2 * (1 - (p : ℝ)) / (p + 2 * (1 - p))) * ((P.y₂ S : ℝ) / (2 * p ^ 2));
@@ -530,7 +533,8 @@ theorem variance_linear_min (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) (A : ℝ
       Var[fun S => 2 * (1 - (p : ℝ)) / (p + 2 * (1 - p)) * ((P.y₁ S : ℝ) / (2 * p * (1 - p))) +
           (1 - 2 * (1 - (p : ℝ)) / (p + 2 * (1 - p))) * ((P.y₂ S : ℝ) / (2 * p ^ 2));
         setBer(Set.univ, p)] +
-      P.numRelationships 1 2 * ((p + 2 * (1 - p)) * (B - 2 * (1 - (p : ℝ)) / (p + 2 * (1 - p))) ^ 2) /
+      P.numRelationships 1 2 *
+        ((p + 2 * (1 - p)) * (B - 2 * (1 - (p : ℝ)) / (p + 2 * (1 - p))) ^ 2) /
         (2 * p ^ 2 * (1 - p)) := by
     rw [(variance_linear P hp0 hp1 _).1, (variance_linear P hp0 hp1 _).2,
       (variance_linear P hp0 hp1 _).1, (variance_linear P hp0 hp1 _).2]
@@ -553,8 +557,8 @@ theorem variance_x₁₁ (hp0 : (0 : ℝ) < p) :
   exact h
 
 /-- **Section 2** (`s2:Mhat`). The unbiased linear estimator with the smallest variance is
-`(Y₁ 2 q + Y₂ p) / (2 q + p) = (y₁ + y₂ / 2) / (p (2 - p)) = x₁₁ / (p (2 - p)) = M̂₁₁`, and its variance is
-`M₁₁ q ^ 2 / (p (2 - p)) = M₁₁ q ^ 2 / (1 - q ^ 2)`. -/
+`(Y₁ 2 q + Y₂ p) / (2 q + p) = (y₁ + y₂ / 2) / (p (2 - p)) = x₁₁ / (p (2 - p)) = M̂₁₁`, and its
+variance is `M₁₁ q ^ 2 / (p (2 - p)) = M₁₁ q ^ 2 / (1 - q ^ 2)`. -/
 theorem linear_min_eq_Mhat (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) :
     (∀ S : Set V,
       2 * (1 - (p : ℝ)) / (p + 2 * (1 - p)) * ((P.y₁ S : ℝ) / (2 * p * (1 - p))) +
@@ -573,7 +577,8 @@ theorem linear_min_eq_Mhat (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) :
   have h2 : (0 : ℝ) < 2 - p := by linarith
   have hd : (p : ℝ) + 2 * (1 - p) = 2 - p := by ring
   have hx : 1 - (1 - (p : ℝ)) ^ 2 = p * (2 - p) := by ring
-  have hlin (S : Set V) : 2 * (1 - (p : ℝ)) / (p + 2 * (1 - p)) * ((P.y₁ S : ℝ) / (2 * p * (1 - p))) +
+  have hlin (S : Set V) :
+      2 * (1 - (p : ℝ)) / (p + 2 * (1 - p)) * ((P.y₁ S : ℝ) / (2 * p * (1 - p))) +
       (1 - 2 * (1 - (p : ℝ)) / (p + 2 * (1 - p))) * ((P.y₂ S : ℝ) / (2 * p ^ 2)) =
         (P.y₁ S + P.y₂ S / 2) / (p * (2 - p)) := by
     rw [hd]; field_simp; ring
@@ -586,8 +591,8 @@ theorem linear_min_eq_Mhat (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) :
   simp_rw [hlin, hobs] at h
   exact h
 
-/-- **Section 2** (`s2:A-q`). For `A = q`, the estimator is `Y₁ q + Y₂ p = (y₁ + y₂) / (2 p) = y / (2 p)`, and
-its variance is `M₁₁ q / (2 p)`. -/
+/-- **Section 2** (`s2:A-q`). For `A = q`, the estimator is
+`Y₁ q + Y₂ p = (y₁ + y₂) / (2 p) = y / (2 p)`, and its variance is `M₁₁ q / (2 p)`. -/
 theorem linear_q (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) :
     (∀ S : Set V,
       (1 - (p : ℝ)) * ((P.y₁ S : ℝ) / (2 * p * (1 - p))) + p * ((P.y₂ S : ℝ) / (2 * p ^ 2)) =

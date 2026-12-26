@@ -11,10 +11,13 @@ public meta import Lean.DocString
 --     for p in NetworkScience NetSciSampling; do
 --       (cd .lake/packages/$p && find $p -name '*.lean' && ls $p.lean); done; } |
 --     sed 's#^\./##; s/\.lean$//; s#/#.#g; s/^/import all /' | sort -u
+import all Goodman1961.Basic.Analysis.Series
+import all Goodman1961.Basic.Combinatorics.Counting
 import all Goodman1961.Basic.Probability.BernoulliSet
 import all Goodman1961.Basic.Probability.BinomialCompleteness
 import all Goodman1961.Basic.Probability.DiscreteCondDistrib
-import all Goodman1961.Basic.Probability.Multinomial
+import all Goodman1961.Basic.Probability.UniformOn
+import all Goodman1961.Basic.Probability.VarianceBounds
 import all Goodman1961.Blocks
 import all Goodman1961.Circular
 import all Goodman1961.Constructions
@@ -30,6 +33,8 @@ import all Goodman1961.General.OtherRelationships
 import all Goodman1961.General.OtherSizes
 import all Goodman1961.General.TwoStages
 import all Goodman1961.Introduction
+import all Goodman1961.Multinomial
+import all Goodman1961.Namers
 import all Goodman1961.OneStage.Counts
 import all Goodman1961.OneStage.FirstStagePairs
 import all Goodman1961.OneStage.Interviewed

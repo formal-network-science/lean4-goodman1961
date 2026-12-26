@@ -1,14 +1,15 @@
 module
 
 public import Goodman1961.OneStage.Counts
+public import Goodman1961.Basic.Combinatorics.Counting
 
 /-!
 # Section 6: an initial sample of fixed size
 
-One stage and one name, `s = k = 1`, with an initial sample of `n` individuals drawn at random without
-replacement from the `N` individuals of the population. The expected values of `y`, `y₁`, `y₂` and `x₁₁`, the
-variance of `y`, and the approximation of their distributions and moments by those of binomial sampling
-when `N` is large.
+One stage and one name, `s = k = 1`, with an initial sample of `n` individuals drawn at random
+without replacement from the `N` individuals of the population. The expected values of `y`, `y₁`,
+`y₂` and `x₁₁`, the variance of `y`, and the approximation of their distributions and moments by
+those of binomial sampling when `N` is large.
 -/
 
 @[expose] public section
@@ -20,31 +21,13 @@ namespace Goodman1961
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {n : ℕ} {p : I} (P : Population V 1)
 
-/-- The random sample of `n` individuals drawn without replacement: all the sets of `n` individuals are
-equally likely. -/
+/-- The random sample of `n` individuals drawn without replacement: all the sets of `n` individuals
+are equally likely. -/
 noncomputable def fixedSize (V : Type*) (n : ℕ) : Measure (Set V) := uniformOn {S | S.ncard = n}
 
 section Subsets
 
 variable (F : Finset V)
-
-/-- A sum over all sets of individuals, by the traces on `F` and on its complement. -/
-private lemma sum_eq_sum_powerset (h : Finset V → Finset V → ℝ) :
-    ∑ s : Finset V, h (s ∩ F) (s \ F) = ∑ B ∈ F.powerset, ∑ C ∈ Fᶜ.powerset, h B C := by
-  rw [← Finset.sum_product']
-  refine Finset.sum_nbij' (fun s => (s ∩ F, s \ F)) (fun x => x.1 ∪ x.2) (fun s _ => ?_)
-    (fun _ _ => Finset.mem_univ _) (fun s _ => ?_) (fun x hx => ?_) fun _ _ => rfl
-  · simp only [Finset.mem_product, Finset.mem_powerset]
-    exact ⟨Finset.inter_subset_right, fun i hi => by simpa using (Finset.mem_sdiff.1 hi).2⟩
-  · ext i; simp only [Finset.mem_union, Finset.mem_inter, Finset.mem_sdiff]; tauto
-  · simp only [Finset.mem_product, Finset.mem_powerset] at hx
-    have h1 : ∀ i ∈ x.1, i ∈ F := fun i hi => hx.1 hi
-    have h2 : ∀ i ∈ x.2, i ∉ F := fun i hi => by simpa using hx.2 hi
-    refine Prod.ext ?_ ?_
-    · ext i; simp only [Finset.mem_union, Finset.mem_inter]
-      exact ⟨fun h => h.1.resolve_right fun h' => h2 i h' h.2, fun h => ⟨.inl h, h1 i h⟩⟩
-    · ext i; simp only [Finset.mem_union, Finset.mem_sdiff]
-      exact ⟨fun h => h.1.resolve_left fun h' => h.2 (h1 i h'), fun h => ⟨.inr h, h2 i h⟩⟩
 
 /-- The probability that the trace on a set of `K` individuals, of a random sample of `n`
 individuals out of `N`, is a given set of `c` individuals: `C(N - K, n - c) / C(N, n)`. -/
@@ -342,8 +325,9 @@ theorem fixedSize_y (hn : n ≤ Fintype.card V) (hN : 2 ≤ Fintype.card V) :
     field_simp
     ring
 
-/-- **Section 6** (`s6:binomial-y`). For binomial sampling, the expected value and the variance of `y` are
-`2 M₁₁ p` and `2 M₁₁ p q`. If `n / N = p`, the expected values of the two sampling models are identical. -/
+/-- **Section 6** (`s6:binomial-y`). For binomial sampling, the expected value and the variance of
+`y` are `2 M₁₁ p` and `2 M₁₁ p q`. If `n / N = p`, the expected values of the two sampling models
+are identical. -/
 theorem fixedSize_y_binomial (hn : n ≤ Fintype.card V) (hN : 2 ≤ Fintype.card V) :
     ∫ S, (P.y S : ℝ) ∂setBer(Set.univ, p) = 2 * P.numRelationships 1 2 * p ∧
     Var[fun S => (P.y S : ℝ); setBer(Set.univ, p)] = 2 * P.numRelationships 1 2 * p * (1 - p) ∧
@@ -564,15 +548,16 @@ private lemma exists_numTraces (M : ℕ) : ∃ κ : ℕ × ℕ → ℝ, ∀ (N :
 
 end Limits
 
-/-- **Section 6** (`s6:limits`). Let the population size `N` tend to infinity, with `n / N → p` (or `n / N = p`)
-and `M₁₁` fixed. The expected value of any function of `(w₁₁₁, w₁₁₂) = (y₁, y₂ / 2)` for a sample of `n`
-individuals approaches its expected value for binomial sampling. The latter depends on `M₁₁` and `p`
-only. -/
+/-- **Section 6** (`s6:limits`). Let the population size `N` tend to infinity, with `n / N → p` (or
+`n / N = p`) and `M₁₁` fixed. The expected value of any function of `(w₁₁₁, w₁₁₂) = (y₁, y₂ / 2)`
+for a sample of `n` individuals approaches its expected value for binomial sampling. The latter
+depends on `M₁₁` and `p` only. -/
 theorem fixedSize_tendsto {M : ℕ} {N n : ℕ → ℕ} (Q : ∀ j, Population (Fin (N j)) 1)
     (hM : ∀ j, (Q j).numRelationships 1 2 = M) (hN : Tendsto N atTop atTop) (hn : ∀ j, n j ≤ N j)
     (hp : Tendsto (fun j => (n j : ℝ) / N j) atTop (𝓝 p)) (f : ℕ → ℕ → ℝ) :
     ∃ c : ℝ, (∀ j, ∫ S, f ((Q j).y₁ S) ((Q j).y₂ S) ∂setBer(Set.univ, p) = c) ∧
-      Tendsto (fun j => ∫ S, f ((Q j).y₁ S) ((Q j).y₂ S) ∂fixedSize (Fin (N j)) (n j)) atTop (𝓝 c) := by
+      Tendsto (fun j => ∫ S, f ((Q j).y₁ S) ((Q j).y₂ S) ∂fixedSize (Fin (N j)) (n j)) atTop
+        (𝓝 c) := by
   obtain ⟨κ, hκ⟩ := exists_numTraces M
   refine ⟨∑ x ∈ countPairs M, f x.2 (2 * x.1) * κ x *
     ((p : ℝ) ^ (2 * x.1 + x.2) * (1 - p) ^ (2 * M - (2 * x.1 + x.2))), fun j => ?_, ?_⟩
@@ -592,9 +577,9 @@ theorem fixedSize_tendsto {M : ℕ} {N n : ℕ → ℕ} (Q : ∀ j, Population (
     have := (Finset.mem_filter.1 hx).2
     omega
 
-/-- **Section 6** (`s6:limits-explicit`). In the situation of `fixedSize_tendsto`, the variances of `y`, `y₁`, `y₂`
-and `x₁₁` approach those of binomial sampling, and so do their probability distributions and all their
-moments. -/
+/-- **Section 6** (`s6:limits-explicit`). In the situation of `fixedSize_tendsto`, the variances of
+`y`, `y₁`, `y₂` and `x₁₁` approach those of binomial sampling, and so do their probability
+distributions and all their moments. -/
 theorem fixedSize_tendsto_explicit {M : ℕ} {N n : ℕ → ℕ} (Q : ∀ j, Population (Fin (N j)) 1)
     (hM : ∀ j, (Q j).numRelationships 1 2 = M) (hN : Tendsto N atTop atTop) (hn : ∀ j, n j ≤ N j)
     (hp : Tendsto (fun j => (n j : ℝ) / N j) atTop (𝓝 p))

@@ -7,8 +7,8 @@ public import Goodman1961.General.OtherSizes
 # Section 3: circular relationships
 
 The case `k = 1`: each individual would name one other individual. The `s + 1` person `s` step one
-direction relationships are the circular relationships, and they are the closed irreducible systems of
-`s + 1` individuals. The results of Section 2 extend to them.
+direction relationships are the circular relationships, and they are the closed irreducible systems
+of `s + 1` individuals. The results of Section 2 extend to them.
 -/
 
 @[expose] public section
@@ -20,8 +20,9 @@ namespace Goodman1961
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {s t : ℕ} {p p' : I} (P : Population V 1)
 
-/-- The `s + 1` individuals of `A` form a circular relationship: they can be arranged so that the first
-would name the second, the second would name the third, …, and the last would name the first. -/
+/-- The `s + 1` individuals of `A` form a circular relationship: they can be arranged so that the
+first would name the second, the second would name the third, …, and the last would name the first.
+-/
 def IsCircular (P : Population V 1) (s : ℕ) (A : Finset V) : Prop :=
   ∃ e : ZMod (s + 1) ↪ V, (∀ i : V, i ∈ A ↔ ∃ a, e a = i) ∧ ∀ a, e (a + 1) ∈ P.names (e a)
 
@@ -33,25 +34,30 @@ def IsIrreducibleSystem (P : Population V 1) (A : Finset V) : Prop :=
   ∀ B ⊂ A, B.Nonempty → ¬ IsClosedSystem P B
 
 /-- The individual whom `i` would name. -/
-noncomputable def next (P : Population V 1) (i : V) : V := (Finset.card_eq_one.1 (P.card_names i)).choose
+noncomputable def next (P : Population V 1) (i : V) : V :=
+  (Finset.card_eq_one.1 (P.card_names i)).choose
 
 omit [Fintype V] [DecidableEq V] in
-lemma names_eq (i : V) : P.names i = {next P i} := (Finset.card_eq_one.1 (P.card_names i)).choose_spec
+lemma names_eq (i : V) : P.names i = {next P i} :=
+  (Finset.card_eq_one.1 (P.card_names i)).choose_spec
 
 omit [Fintype V] [DecidableEq V] in
-lemma mem_names_iff {i j : V} : j ∈ P.names i ↔ j = next P i := by rw [names_eq, Finset.mem_singleton]
+lemma mem_names_iff {i j : V} : j ∈ P.names i ↔ j = next P i := by
+  rw [names_eq, Finset.mem_singleton]
 
 omit [Fintype V] in
 lemma step_eq (i : V) (t : ℕ) : P.step i t = {(next P)^[t] i} := by
   induction t with
   | zero => simp
-  | succ t ih => rw [Population.step, ih, Finset.singleton_biUnion, names_eq, Function.iterate_succ_apply']
+  | succ t ih =>
+    rw [Population.step, ih, Finset.singleton_biUnion, names_eq, Function.iterate_succ_apply']
 
 omit [Fintype V] in
 lemma within_eq (i : V) (s : ℕ) :
     P.within s i = (Finset.range (s + 1)).image fun t => (next P)^[t] i := by
   ext j
-  simp only [Population.mem_within, step_eq, Finset.mem_singleton, Finset.mem_image, Finset.mem_range,
+  simp only [Population.mem_within, step_eq, Finset.mem_singleton, Finset.mem_image,
+    Finset.mem_range,
     Nat.lt_succ_iff]
   exact ⟨fun ⟨t, ht, h⟩ => ⟨t, ht, h.symm⟩, fun ⟨t, ht, h⟩ => ⟨t, ht, h.symm⟩⟩
 
@@ -80,7 +86,8 @@ private lemma min_card_le {A : Finset V} (hA : IsClosedSystem P A) (hI : IsIrred
       have hlt : #(P.within t i) < #(P.within (t + 1) i) := Finset.card_lt_card
         ((Finset.ssubset_iff_of_subset (P.within_mono (Nat.le_succ t) i)).2 ⟨next P j, by
           rw [P.within_succ']
-          exact Finset.mem_union_right _ (Finset.mem_biUnion.2 ⟨j, hj, (mem_names_iff P).2 rfl⟩), hj'⟩)
+          exact Finset.mem_union_right _ (Finset.mem_biUnion.2 ⟨j, hj, (mem_names_iff P).2 rfl⟩),
+            hj'⟩)
       omega
 
 omit [Fintype V] in
@@ -91,8 +98,8 @@ private lemma within_eq_of_closed {A : Finset V} (hc : #A = s + 1) (hA : IsClose
   exact Finset.eq_of_subset_of_card_le h1 (by omega)
 
 omit [Fintype V] in
-/-- **Section 3** (`s3:closed`). The `s + 1` person circular relationships are the closed irreducible
-systems of `s + 1` individuals. -/
+/-- **Section 3** (`s3:closed`). The `s + 1` person circular relationships are the closed
+irreducible systems of `s + 1` individuals. -/
 theorem isCircular_iff_closed (A : Finset V) :
     IsCircular P s A ↔ #A = s + 1 ∧ IsClosedSystem P A ∧ IsIrreducibleSystem P A := by
   constructor
@@ -168,12 +175,13 @@ theorem isCircular_iff_closed (A : Finset V) :
         rw [h1, Nat.succ_eq_add_one, h2, Nat.mod_self, hlast]
         rfl
 
-/-- **Section 3** (`s3:direction`). The `s + 1` person circular relationships are the `s + 1` person `s` step
-one direction relationships. -/
+/-- **Section 3** (`s3:direction`). The `s + 1` person circular relationships are the `s + 1` person
+`s` step one direction relationships. -/
 theorem isCircular_iff_mem_relationships (hs : 1 ≤ s) (A : Finset V) :
     IsCircular P s A ↔ A ∈ P.relationships s (s + 1) := by
   rw [isCircular_iff_closed, Population.mem_relationships]
-  refine ⟨fun ⟨hc, hA, hI⟩ => ⟨hc, fun i hi => within_eq_of_closed P hc hA hI hi⟩, fun ⟨hc, h⟩ => ⟨hc, ?_, ?_⟩⟩
+  refine ⟨fun ⟨hc, hA, hI⟩ => ⟨hc, fun i hi => within_eq_of_closed P hc hA hI hi⟩, fun ⟨hc, h⟩ =>
+    ⟨hc, ?_, ?_⟩⟩
   · rw [isClosedSystem_iff]
     intro i hi
     exact h.names_subset hs hi ((mem_names_iff P).2 rfl)
@@ -182,9 +190,9 @@ theorem isCircular_iff_mem_relationships (hs : 1 ≤ s) (A : Finset V) :
     rw [(mem_names_iff P).1 hj] at hj'
     exact (Finset.mem_sdiff.1 hj').2 ((isClosedSystem_iff P).1 hcl i hi)
 
-/-- **Section 3** (`s3:x`). The number `x_{s1} = w_{s,1,1} + ⋯ + w_{s,1,s+1}` of circular relationships
-observed in an `s` stage one name sample has a binomial distribution with expected value
-`M_{s1} (1 - (1 - p) ^ (s + 1))`. -/
+/-- **Section 3** (`s3:x`). The number `x_{s1} = w_{s,1,1} + ⋯ + w_{s,1,s+1}` of circular
+relationships observed in an `s` stage one name sample has a binomial distribution with expected
+value `M_{s1} (1 - (1 - p) ^ (s + 1))`. -/
 theorem circular_hasLaw_x (s : ℕ) :
     ∃ r : I, (r : ℝ) = 1 - (1 - (p : ℝ)) ^ (s + 1) ∧
       HasLaw (P.observedAtLeast s (s + 1) s 1) Bin(P.numRelationships s (s + 1), r)
@@ -193,12 +201,13 @@ theorem circular_hasLaw_x (s : ℕ) :
         P.numRelationships s (s + 1) * (1 - (1 - (p : ℝ)) ^ (s + 1)) := by
   exact hasLaw_x P s
 
-/-- **Section 3** (`s3:Mhat`). The estimator `M̂_{s1} = x_{s1} / (1 - (1 - p) ^ (s + 1))` is unbiased, with
-variance `M_{s1} (1 - p) ^ (s + 1) / (1 - (1 - p) ^ (s + 1))`, and the estimator
-`M̂_{s1} (1 - p) ^ (s + 1) / (1 - (1 - p) ^ (s + 1))` of this variance is unbiased, whether or not the
-population size is known. -/
+/-- **Section 3** (`s3:Mhat`). The estimator `M̂_{s1} = x_{s1} / (1 - (1 - p) ^ (s + 1))` is
+unbiased, with variance `M_{s1} (1 - p) ^ (s + 1) / (1 - (1 - p) ^ (s + 1))`, and the estimator
+`M̂_{s1} (1 - p) ^ (s + 1) / (1 - (1 - p) ^ (s + 1))` of this variance is unbiased, whether or not
+the population size is known. -/
 theorem circular_Mhat (hp : (0 : ℝ) < p) (hs : 1 ≤ s) :
-    ∫ S, (P.observedAtLeast s (s + 1) s 1 S : ℝ) / (1 - (1 - (p : ℝ)) ^ (s + 1)) ∂setBer(Set.univ, p) =
+    ∫ S, (P.observedAtLeast s (s + 1) s 1 S : ℝ) /
+      (1 - (1 - (p : ℝ)) ^ (s + 1)) ∂setBer(Set.univ, p) =
       P.numRelationships s (s + 1) ∧
     Var[fun S => (P.observedAtLeast s (s + 1) s 1 S : ℝ) / (1 - (1 - (p : ℝ)) ^ (s + 1));
         setBer(Set.univ, p)] =
@@ -210,9 +219,9 @@ theorem circular_Mhat (hp : (0 : ℝ) < p) (hs : 1 ≤ s) :
     (integral_varhat P hp hs).trans (variance_Mhat P hp hs)⟩
 
 /-- **Section 3** (`s3:mvu`), corrected. If the population characteristics, its size included, are
-unknown, `M̂_{s1}` has minimum variance among all unbiased estimators of `M_{s1}` based on the simplified
-set of data, at every population except those with one relationship and one other individual, or two
-when `s = 1` (`variance_Mhat_le`, `exists_variance_lt_Mhat`). -/
+unknown, `M̂_{s1}` has minimum variance among all unbiased estimators of `M_{s1}` based on the
+simplified set of data, at every population except those with one relationship and one other
+individual, or two when `s = 1` (`variance_Mhat_le`, `exists_variance_lt_Mhat`). -/
 theorem circular_variance_Mhat_le (hp : (0 : ℝ) < p) (hs : 1 ≤ s)
     {f : (Finset.Icc 1 (s + 1) → ℕ) × ℕ → ℝ}
     (hf : ∀ (N : ℕ) (Q : Population (Fin N) 1),
@@ -227,9 +236,9 @@ theorem circular_variance_Mhat_le (hp : (0 : ℝ) < p) (hs : 1 ≤ s)
   · exact Or.inl (by omega)
   · exact Or.inr h
 
-/-- **Section 3** (`s3:var-mvu`), corrected. The estimator of the variance of `M̂_{s1}` has minimum variance
-among all unbiased estimators of this variance based on the simplified set of data, with the exceptions
-of `circular_variance_Mhat_le`. -/
+/-- **Section 3** (`s3:var-mvu`), corrected. The estimator of the variance of `M̂_{s1}` has minimum
+variance among all unbiased estimators of this variance based on the simplified set of data, with
+the exceptions of `circular_variance_Mhat_le`. -/
 theorem circular_variance_varhat_le (hp : (0 : ℝ) < p) (hs : 1 ≤ s)
     {f : (Finset.Icc 1 (s + 1) → ℕ) × ℕ → ℝ}
     (hf : ∀ (N : ℕ) (Q : Population (Fin N) 1),
@@ -246,10 +255,10 @@ theorem circular_variance_varhat_le (hp : (0 : ℝ) < p) (hs : 1 ≤ s)
   · exact Or.inl (by omega)
   · exact Or.inr h
 
-/-- **Section 3** (`s3:N-known`). When the population size `N` is known, `(s + 1) M_{s1} + T_{s1} = N`, the
-variable `z_{s1}` is binomial, `z_{s1} / p` is an unbiased estimator of `T_{s1}`, and
-`M̃_{s1} = (N - z_{s1} / p) / (s + 1)` is an unbiased estimator of `M_{s1}`, with variance
-`T_{s1} (1 - p) / (p (s + 1) ^ 2)` and independent of `M̂_{s1}`. -/
+/-- **Section 3** (`s3:N-known`). When the population size `N` is known,
+`(s + 1) M_{s1} + T_{s1} = N`, the variable `z_{s1}` is binomial, `z_{s1} / p` is an unbiased
+estimator of `T_{s1}`, and `M̃_{s1} = (N - z_{s1} / p) / (s + 1)` is an unbiased estimator of
+`M_{s1}`, with variance `T_{s1} (1 - p) / (p (s + 1) ^ 2)` and independent of `M̂_{s1}`. -/
 theorem circular_known_size (hp : (0 : ℝ) < p) (hs : 1 ≤ s) :
     (s + 1) * P.numRelationships s (s + 1) + P.numOutside s (s + 1) = Fintype.card V ∧
     HasLaw (P.sampledOutside s (s + 1)) Bin(P.numOutside s (s + 1), p) setBer(Set.univ, p) ∧
@@ -276,10 +285,10 @@ lemma isCircular_circle (n : ℕ) (hn : 1 ≤ n) : IsCircular (circle n hn) n Fi
   ⟨⟨fun a : Fin (n + 1) => a, fun _ _ h => h⟩, fun i => by simpa using ⟨i, rfl⟩, fun a =>
     Finset.mem_singleton_self _⟩
 
-/-- **Section 3** (`s3:N-known-mvu`). When the population size is known, `M̂_{s1}` need not have minimum
-variance: for the populations of `s + 1` individuals, `M̃_{s1}` has a smaller variance at the population
-that is one circular relationship. The same is true of the estimator of the variance of `M̂_{s1}`: see
-`known_size_not_minimum`, for all `s` and `k`. -/
+/-- **Section 3** (`s3:N-known-mvu`). When the population size is known, `M̂_{s1}` need not have
+minimum variance: for the populations of `s + 1` individuals, `M̃_{s1}` has a smaller variance at
+the population that is one circular relationship. The same is true of the estimator of the variance
+of `M̂_{s1}`: see `known_size_not_minimum`, for all `s` and `k`. -/
 theorem circular_known_size_not_minimum (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) (hs : 1 ≤ s) :
     ∃ Q : Population (Fin (s + 1)) 1,
       Var[fun S => (((s + 1 : ℕ) : ℝ) - Q.sampledOutside s (s + 1) S / p) / (s + 1 : ℕ);
@@ -308,9 +317,10 @@ theorem circular_known_size_not_minimum (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) <
 
 lemma geomSum_one_right (s : ℕ) : geomSum s 1 = s := by simp [geomSum]
 
-/-- **Section 3** (`s3:interview`). The expected number of individuals interviewed in an `s` stage one
-name sample is `N ∑_i [1 - (1 - p) ^ (i + 1)] b_{s1}(i) = N {1 - ∑_i (1 - p) ^ (i + 1) b_{s1}(i)}`; the
-proportions `b_{s1}(i)` sum to one and the mean influence score is at most `s`. -/
+/-- **Section 3** (`s3:interview`). The expected number of individuals interviewed in an `s` stage
+one name sample is
+`N ∑_i [1 - (1 - p) ^ (i + 1)] b_{s1}(i) = N {1 - ∑_i (1 - p) ^ (i + 1) b_{s1}(i)}`; the proportions
+`b_{s1}(i)` sum to one and the mean influence score is at most `s`. -/
 theorem circular_integral_interviewed [Nonempty V] (s : ℕ) :
     ∫ S, ((P.interviewed S s).ncard : ℝ) ∂setBer(Set.univ, p) =
         Fintype.card V * ∑ i ∈ Finset.range (Fintype.card V),
@@ -324,9 +334,10 @@ theorem circular_integral_interviewed [Nonempty V] (s : ℕ) :
   refine ⟨h.1, h.2, sum_influenceProportion P s, ?_⟩
   simpa [geomSum_one_right] using sum_mul_influenceProportion_le P s
 
-/-- In a circular relationship of the whole population, of more than `s` individuals, each individual is
-named by `s` others in `s` steps or less. -/
-private lemma influence_eq_of_isCircular {n : ℕ} (hs : s ≤ n) (h : IsCircular P n Finset.univ) (i : V) :
+/-- In a circular relationship of the whole population, of more than `s` individuals, each
+individual is named by `s` others in `s` steps or less. -/
+private lemma influence_eq_of_isCircular {n : ℕ} (hs : s ≤ n) (h : IsCircular P n Finset.univ)
+    (i : V) :
     P.influence s i = s := by
   obtain ⟨e, he, hn⟩ := h
   have hnext (a : ZMod (n + 1)) : next P (e a) = e (a + 1) := ((mem_names_iff P).1 (hn a)).symm
@@ -359,9 +370,9 @@ private lemma influence_eq_of_isCircular {n : ℕ} (hs : s ≤ n) (h : IsCircula
   simp only [Finset.coe_Icc, Set.mem_Icc] at ht hu
   exact hcast ht.2 hu.2 (by simpa using h)
 
-/-- **Section 3** (`s3:max`). For all `N > s`, the maximum expected number of individuals interviewed is
-`N (1 - (1 - p) ^ (s + 1))`. It is attained when `b_{s1}(s) = 1`, for example if the individuals of the
-population form an `N` person circular relationship. -/
+/-- **Section 3** (`s3:max`). For all `N > s`, the maximum expected number of individuals
+interviewed is `N (1 - (1 - p) ^ (s + 1))`. It is attained when `b_{s1}(s) = 1`, for example if the
+individuals of the population form an `N` person circular relationship. -/
 theorem circular_isGreatest (hs : 1 ≤ s) {N : ℕ} (hN : s < N) (p : I) :
     IsGreatest {e : ℝ | ∃ Q : Population (Fin N) 1,
         e = ∫ S, ((Q.interviewed S s).ncard : ℝ) ∂setBer(Set.univ, p)}
@@ -375,14 +386,16 @@ theorem circular_isGreatest (hs : 1 ≤ s) {N : ℕ} (hN : s < N) (p : I) :
       Q.influenceProportion s s = 1 := by
     have : (N : ℝ) ≠ 0 := by exact_mod_cast (by omega : N ≠ 0)
     rw [Population.influenceProportion, Finset.filter_true_of_mem fun i _ =>
-      influence_eq_of_isCircular Q (by omega) hQ i, Finset.card_univ, Fintype.card_fin, div_self this]
+      influence_eq_of_isCircular Q (by omega) hQ i, Finset.card_univ, Fintype.card_fin,
+        div_self this]
   have hval (Q : Population (Fin N) 1) (hQ : Q.influenceProportion s s = 1) :
       ∫ S, ((Q.interviewed S s).ncard : ℝ) ∂setBer(Set.univ, p) =
         N * (1 - (1 - (p : ℝ)) ^ (s + 1)) := by
     have : NeZero N := ⟨by omega⟩
     have hs' : s ∈ Finset.range (Fintype.card (Fin N)) := by simpa using hN
     rw [(circular_integral_interviewed Q s).1, Finset.sum_eq_single_of_mem s hs' fun i hi his => by
-      rw [influenceProportion_eq_zero_of_eq_one Q hQ hs' hi his, mul_zero], hQ, mul_one, Fintype.card_fin]
+      rw [influenceProportion_eq_zero_of_eq_one Q hQ hs' hi his, mul_zero], hQ, mul_one,
+        Fintype.card_fin]
   have hex : ∃ Q : Population (Fin N) 1, IsCircular Q (N - 1) Finset.univ := by
     obtain ⟨n, rfl⟩ : ∃ n, N = n + 1 := ⟨N - 1, by omega⟩
     exact ⟨circle n (by omega), isCircular_circle n (by omega)⟩
@@ -406,24 +419,26 @@ theorem circular_eq_one_sub_rpow {p f : ℝ} (hp : p ≤ 1) (s : ℕ) (hf : f = 
   have := eq_one_sub_rpow (f := f) hp s 1 (by rw [geomSum_one_right]; exact hf)
   rwa [geomSum_one_right] at this
 
-/-- **Section 3** (`s3:P`). For `k = 1`, `P_{s-1,1} = (1 - p') ^ (s + 1) + (s + 1) (1 - p') ^ s p'`. -/
+/-- **Section 3** (`s3:P`). For `k = 1`, `P_{s-1,1} = (1 - p') ^ (s + 1) + (s + 1) (1 - p') ^ s p'`.
+-/
 theorem missProb_one (s : ℕ) (p' : I) :
     missProb s 1 p' = (1 - (p' : ℝ)) ^ (s + 1) + (s + 1) * (1 - (p' : ℝ)) ^ s * p' := by
   rw [missProb, Finset.sum_range_succ, Finset.sum_range_one]
   simp
   ring
 
-/-- **Section 3** (`s3:Mstar`). From an `s - 1` stage one name sample with sampling fraction `p'`, the
-number `w_{s1} = w_{s,1,2} + ⋯ + w_{s,1,s+1}` is binomial with expected value `M_{s1} (1 - P_{s-1,1})`, and
-`M*_{s1} = w_{s1} / (1 - P_{s-1,1})` is an unbiased estimator of `M_{s1}` with variance
-`M_{s1} P_{s-1,1} / (1 - P_{s-1,1})`. -/
+/-- **Section 3** (`s3:Mstar`). From an `s - 1` stage one name sample with sampling fraction `p'`,
+the number `w_{s1} = w_{s,1,2} + ⋯ + w_{s,1,s+1}` is binomial with expected value
+`M_{s1} (1 - P_{s-1,1})`, and `M*_{s1} = w_{s1} / (1 - P_{s-1,1})` is an unbiased estimator of
+`M_{s1}` with variance `M_{s1} P_{s-1,1} / (1 - P_{s-1,1})`. -/
 theorem circular_Mstar (hp : (0 : ℝ) < p') (hs : 1 ≤ s) :
     (∃ r : I, (r : ℝ) = 1 - missProb s 1 p' ∧
       HasLaw (P.observedAtLeast s (s + 1) (s - 1) 2) Bin(P.numRelationships s (s + 1), r)
         setBer(Set.univ, p')) ∧
     ∫ S, (P.observedAtLeast s (s + 1) (s - 1) 2 S : ℝ) ∂setBer(Set.univ, p') =
       P.numRelationships s (s + 1) * (1 - missProb s 1 p') ∧
-    ∫ S, (P.observedAtLeast s (s + 1) (s - 1) 2 S : ℝ) / (1 - missProb s 1 p') ∂setBer(Set.univ, p') =
+    ∫ S, (P.observedAtLeast s (s + 1) (s - 1) 2 S : ℝ) /
+      (1 - missProb s 1 p') ∂setBer(Set.univ, p') =
       P.numRelationships s (s + 1) ∧
     Var[fun S => (P.observedAtLeast s (s + 1) (s - 1) 2 S : ℝ) / (1 - missProb s 1 p');
         setBer(Set.univ, p')] =
@@ -443,12 +458,12 @@ theorem circular_variance_Mstar_le (hp : (0 : ℝ) < p') (hs : 1 ≤ s)
       Var[fun S => f (fun j => P.observed s (s + 1) (s - 1) S j); setBer(Set.univ, p')] := by
   exact variance_Mstar_le P hp hs le_rfl hf
 
-/-- **Section 3** (`s3:compare`). Comparison of an `s` stage sample and an `s - 1` stage sample with the
-same maximum expected proportion of the population interviewed, `(1 - p') ^ s = (1 - p) ^ (s + 1)`: the
-relative difference of the variances of `M*` and `M̂` is `s p' / (1 - P_{s-1,1})`, and their ratio is
-`(1 - P_{s-1,1}) / (1 + s p' - P_{s-1,1})`. The `s` stage sample is preferable when `p' < 1`. The hypothesis
-says that `p' = 1 - (1 - f) ^ (1 / s)`, where `f = 1 - (1 - p) ^ (s + 1)` is this proportion
-(`fraction_iff`). -/
+/-- **Section 3** (`s3:compare`). Comparison of an `s` stage sample and an `s - 1` stage sample with
+the same maximum expected proportion of the population interviewed,
+`(1 - p') ^ s = (1 - p) ^ (s + 1)`: the relative difference of the variances of `M*` and `M̂` is
+`s p' / (1 - P_{s-1,1})`, and their ratio is `(1 - P_{s-1,1}) / (1 + s p' - P_{s-1,1})`. The `s`
+stage sample is preferable when `p' < 1`. The hypothesis says that `p' = 1 - (1 - f) ^ (1 / s)`,
+where `f = 1 - (1 - p) ^ (s + 1)` is this proportion (`fraction_iff`). -/
 theorem circular_compare (hp0 : (0 : ℝ) < p) (hp1 : (p' : ℝ) < 1) (hs : 1 ≤ s)
     (h : (1 - (p' : ℝ)) ^ s = (1 - (p : ℝ)) ^ (s + 1)) (hM : 1 ≤ P.numRelationships s (s + 1)) :
     (Var[fun S => (P.observedAtLeast s (s + 1) (s - 1) 2 S : ℝ) / (1 - missProb s 1 p');
@@ -505,8 +520,8 @@ theorem circular_compare (hp0 : (0 : ℝ) < p) (hp1 : (p' : ℝ) < 1) (hs : 1 �
   · rw [← sub_pos, hsub]; positivity
 
 /-- **Section 3** (`s3:other-t`). From an `s` stage one name sample one can also estimate the number
-`M_{t1}` of `t + 1` person circular relationships: for `t ≤ s`, with those that have an individual in the
-initial sample, and for `t > s`, with those that have `t + 1 - s` or more. -/
+`M_{t1}` of `t + 1` person circular relationships: for `t ≤ s`, with those that have an individual
+in the initial sample, and for `t > s`, with those that have `t + 1 - s` or more. -/
 theorem circular_other_sizes (hp : (0 : ℝ) < p) (s t : ℕ) :
     Population.DeterminedByData V 1 s
       (fun P => P.observedAtLeast t (t + 1) s (if t ≤ s then 1 else t + 1 - s)) ∧

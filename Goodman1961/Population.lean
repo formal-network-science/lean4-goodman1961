@@ -21,6 +21,19 @@ The combinatorial facts about a population on which the paper's estimators rest:
 
 open scoped Finset
 
+namespace Goodman1961
+
+lemma geomSum_succ (s k : ℕ) : geomSum (s + 1) k = geomSum s k + k ^ (s + 1) := by
+  rw [geomSum, Finset.sum_Icc_succ_top (by omega), ← geomSum]
+
+lemma geomSum_succ' (s k : ℕ) : geomSum (s + 1) k = k * (geomSum s k + 1) := by
+  induction s with
+  | zero => simp [geomSum]
+  | succ s ih =>
+    rw [geomSum_succ, ih, pow_succ' k (s + 1), ← mul_add, add_right_comm, ← geomSum_succ, ← ih]
+
+end Goodman1961
+
 namespace Goodman1961.Population
 
 variable {V : Type*} {k : ℕ} (P : Population V k)
@@ -80,6 +93,26 @@ lemma within_subset_of_closed {A : Finset V} (hA : ∀ i ∈ A, P.names i ⊆ A)
     rw [within_succ']
     exact Finset.union_subset ih (Finset.biUnion_subset.2 fun u hu => hA u (ih hu))
 
+/-- At most `k ^ t` individuals are on step `t`. -/
+lemma card_step_le (i : V) (t : ℕ) : #(P.step i t) ≤ k ^ t := by
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    calc #(P.step i (t + 1)) ≤ ∑ u ∈ P.step i t, #(P.names u) := Finset.card_biUnion_le
+      _ = #(P.step i t) * k := by simp [P.card_names]
+      _ ≤ k ^ (t + 1) := by rw [pow_succ]; exact Nat.mul_le_mul_right k ih
+
+/-- Those within `s` steps are at most `1 + k + ⋯ + k ^ s`. -/
+lemma card_within_le (s : ℕ) (i : V) : #(P.within s i) ≤ 1 + geomSum s k := by
+  calc #(P.within s i) ≤ ∑ t ∈ Finset.range (s + 1), #(P.step i t) := Finset.card_biUnion_le
+    _ ≤ ∑ t ∈ Finset.range (s + 1), k ^ t := Finset.sum_le_sum fun t _ => P.card_step_le i t
+    _ = 1 + geomSum s k := by
+      induction s with
+      | zero => simp [geomSum]
+      | succ s ih =>
+        rw [Finset.sum_range_succ, ih, geomSum, geomSum, Finset.sum_Icc_succ_top (by omega),
+          add_assoc]
+
 end Steps
 
 section Stages
@@ -99,8 +132,8 @@ lemma stage_subset_interviewed (S : Set V) (t : ℕ) : P.stage S t ⊆ P.intervi
   | zero => exact subset_rfl
   | succ t => exact Set.subset_union_right
 
-/-- The individuals interviewed after `t + 1` stages are those interviewed after `t` stages and those
-they name. -/
+/-- The individuals interviewed after `t + 1` stages are those interviewed after `t` stages and
+those they name. -/
 lemma interviewed_succ' (S : Set V) (t : ℕ) :
     P.interviewed S (t + 1) = P.interviewed S t ∪ {j | ∃ i ∈ P.interviewed S t, j ∈ P.names i} := by
   induction t with
@@ -186,8 +219,52 @@ lemma relationships_pairwiseDisjoint : (P.relationships s g : Set (Finset V)).Pa
   fun _ hA _ hB hne => Finset.disjoint_left.2 fun _ hiA hiB =>
     hne (eq_of_mem_relationships hA hB hiA hiB)
 
-/-- A relationship of `g` individuals with at least one individual in the initial sample is found in a
-`t` stage sample if `t` is at least its number of steps, or if at most `t` of its individuals are
+/-- When an individual of a relationship is interviewed by stage `t`, each of the following stages
+includes at least one new individual of the relationship until all are included. -/
+lemma min_card_le_ncard_interviewed (h : P.IsRelationship s A) (hs : 1 ≤ s) {S : Set V} {t : ℕ}
+    (hne : ((A : Set V) ∩ P.interviewed S t).Nonempty) (u : ℕ) :
+    min #A (((A : Set V) ∩ P.interviewed S t).ncard + u) ≤
+      ((A : Set V) ∩ P.interviewed S (t + u)).ncard := by
+  classical
+  induction u with
+  | zero => simp
+  | succ u ih =>
+    set B : Finset V := A.filter (· ∈ P.interviewed S (t + u)) with hB
+    have hBc : ((A : Set V) ∩ P.interviewed S (t + u)) = B := by ext; simp [hB]
+    have hsub : (A : Set V) ∩ P.interviewed S (t + u) ⊆ (A : Set V) ∩ P.interviewed S (t + u + 1) :=
+      Set.inter_subset_inter_right _ (P.interviewed_mono S (t + u).le_succ)
+    rw [← add_assoc t]
+    by_cases hBA : B = A
+    · have : (A : Set V) ∩ P.interviewed S (t + u + 1) = A :=
+        Set.Subset.antisymm Set.inter_subset_left (by rw [hBc, hBA] at hsub; exact hsub)
+      rw [this, Set.ncard_coe_finset]
+      exact min_le_left _ _
+    · have hBne : B.Nonempty := by
+        obtain ⟨i, hiA, hiS⟩ := hne
+        exact ⟨i, by simpa [hB] using ⟨hiA, P.interviewed_mono S (Nat.le_add_right t u) hiS⟩⟩
+      obtain ⟨i, hi, j, hj, hjA⟩ := h.exists_mem_names hs (A.filter_subset _) hBne hBA
+      have hss : (A : Set V) ∩ P.interviewed S (t + u) ⊂
+          (A : Set V) ∩ P.interviewed S (t + u + 1) := by
+        refine hsub.ssubset_of_mem_notMem (a := j) ⟨(Finset.mem_sdiff.1 hjA).1, ?_⟩ ?_
+        · rw [interviewed_succ']
+          exact .inr ⟨i, (Finset.mem_filter.1 hi).2, hj⟩
+        · rw [hBc]; exact (Finset.mem_sdiff.1 hjA).2
+      have := Set.ncard_lt_ncard hss (Set.toFinite _)
+      omega
+
+/-- If `#A - u` individuals or more of a relationship `A` are interviewed by stage `t`, then all of
+them are by stage `t + u`. -/
+lemma subset_interviewed_add (h : P.IsRelationship s A) (hs : 1 ≤ s) {S : Set V} {t u : ℕ}
+    (hne : ((A : Set V) ∩ P.interviewed S t).Nonempty)
+    (hu : #A ≤ ((A : Set V) ∩ P.interviewed S t).ncard + u) :
+    (A : Set V) ⊆ P.interviewed S (t + u) := by
+  have h := min_card_le_ncard_interviewed h hs hne u
+  rw [min_eq_left hu, ← Set.ncard_coe_finset A] at h
+  exact Set.inter_eq_left.1
+    (Set.eq_of_subset_of_ncard_le Set.inter_subset_left h (Set.toFinite _))
+
+/-- A relationship of `g` individuals with at least one individual in the initial sample is found in
+a `t` stage sample if `t` is at least its number of steps, or if at most `t` of its individuals are
 outside the initial sample. -/
 lemma subset_interviewed (hA : A ∈ P.relationships s g) {S : Set V} {t : ℕ}
     (h1 : 1 ≤ ((A : Set V) ∩ S).ncard) (ht : s ≤ t ∨ g ≤ ((A : Set V) ∩ S).ncard + t) :
@@ -207,35 +284,9 @@ lemma subset_interviewed (hA : A ∈ P.relationships s g) {S : Set V} {t : ℕ}
     rw [within_zero] at this
     rw [← this]
     simpa using P.interviewed_mono S t.zero_le hiS
-  · have key : ∀ u, min g (((A : Set V) ∩ S).ncard + u) ≤ ((A : Set V) ∩ P.interviewed S u).ncard := by
-      intro u
-      induction u with
-      | zero => simp
-      | succ u ih =>
-        set B : Finset V := A.filter (· ∈ P.interviewed S u) with hB
-        have hBc : ((A : Set V) ∩ P.interviewed S u) = B := by ext; simp [hB]
-        have hsub : (A : Set V) ∩ P.interviewed S u ⊆ (A : Set V) ∩ P.interviewed S (u + 1) :=
-          Set.inter_subset_inter_right _ (P.interviewed_mono S u.le_succ)
-        by_cases hBA : B = A
-        · have : (A : Set V) ∩ P.interviewed S (u + 1) = A :=
-            Set.Subset.antisymm Set.inter_subset_left (by rw [hBc, hBA] at hsub; exact hsub)
-          rw [this, Set.ncard_coe_finset, hg]
-          exact min_le_left _ _
-        · have hBne : B.Nonempty := by
-            obtain ⟨i, hiA, hiS⟩ := hne
-            exact ⟨i, by simpa [hB] using ⟨hiA, P.interviewed_mono S u.zero_le hiS⟩⟩
-          obtain ⟨i, hi, j, hj, hjA⟩ := hrel.exists_mem_names hs (A.filter_subset _) hBne hBA
-          have hss : (A : Set V) ∩ P.interviewed S u ⊂ (A : Set V) ∩ P.interviewed S (u + 1) := by
-            refine hsub.ssubset_of_mem_notMem (a := j) ⟨(Finset.mem_sdiff.1 hjA).1, ?_⟩ ?_
-            · rw [interviewed_succ']
-              exact .inr ⟨i, (Finset.mem_filter.1 hi).2, hj⟩
-            · rw [hBc]; exact (Finset.mem_sdiff.1 hjA).2
-          have := Set.ncard_lt_ncard hss (Set.toFinite _)
-          omega
-    have h := key t
-    rw [min_eq_left ht, ← hg, ← Set.ncard_coe_finset A] at h
-    have := Set.eq_of_subset_of_ncard_le Set.inter_subset_left h (Set.toFinite _)
-    exact Set.inter_eq_left.1 this
+  · have h := subset_interviewed_add hrel hs (S := S) (t := 0) (u := t)
+    rw [zero_add, interviewed_zero, hg] at h
+    exact h hne ht
 
 /-- In a relationship each individual names `k` others, so it has at least `k + 1` individuals. -/
 lemma lt_of_mem_relationships (hA : A ∈ P.relationships s g) (hs : 1 ≤ s) (hne : A.Nonempty) :
@@ -260,6 +311,24 @@ lemma mul_numRelationships_add_numOutside :
   have h2 : P.numOutside s g = #((P.relationships s g).biUnion id)ᶜ := by
     rw [numOutside]; congr 1; ext i; simp
   rw [← h1, h2, Finset.card_add_card_compl]
+
+variable (P s g) in
+/-- The members of the `g` person relationships are `g` times as many as the relationships. -/
+lemma card_filter_exists_mem_relationships
+    [DecidablePred fun i : V => ∃ A ∈ P.relationships s g, i ∈ A] :
+    #(Finset.univ.filter fun i : V => ∃ A ∈ P.relationships s g, i ∈ A) =
+      g * P.numRelationships s g := by
+  have h1 := P.mul_numRelationships_add_numOutside s g
+  have h2 := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset V))
+    fun i : V => ∃ A ∈ P.relationships s g, i ∈ A
+  have h3 : P.numOutside s g =
+      #(Finset.univ.filter fun i : V => ¬∃ A ∈ P.relationships s g, i ∈ A) := by
+    rw [Population.numOutside]
+    congr 1
+    ext i
+    simp
+  rw [Finset.card_univ] at h2
+  omega
 
 end Relationships
 

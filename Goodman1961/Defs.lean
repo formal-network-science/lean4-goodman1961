@@ -40,8 +40,8 @@ variable {V : Type*} {k : ℕ} (P : Population V k)
 
 /-- The state of the snowball sampling procedure after `t` stages, from the initial sample `S`: the
 individuals of stage `t`, and all those of the initial sample and of the stages `1, …, t`. Stage
-`t + 1` consists of the individuals who were in neither the sample nor an earlier stage and are named
-by an individual of stage `t`. -/
+`t + 1` consists of the individuals who were in neither the sample nor an earlier stage and are
+named by an individual of stage `t`. -/
 def stages (S : Set V) : ℕ → Set V × Set V
   | 0 => (S, S)
   | t + 1 =>
@@ -56,8 +56,8 @@ def interviewed (S : Set V) (s : ℕ) : Set V := (P.stages S s).2
 
 variable [DecidableEq V]
 
-/-- Starting with the individual `i`, the individuals on step `t`: `i` himself on step `0`, and on step
-`t + 1` the individuals named by those on step `t`. -/
+/-- Starting with the individual `i`, the individuals on step `t`: `i` himself on step `0`, and on
+step `t + 1` the individuals named by those on step `t`. -/
 def step (i : V) : ℕ → Finset V
   | 0 => {i}
   | t + 1 => (step i t).biUnion P.names
@@ -85,9 +85,9 @@ def numRelationships (s g : ℕ) : ℕ := #(P.relationships s g)
 def numOutside (s g : ℕ) : ℕ := #{i : V | ∀ A ∈ P.relationships s g, i ∉ A}
 
 open Classical in
-/-- The number `w` of `g` person `s` step `k` direction relationships that are observed in a `t` stage
-snowball sample with initial sample `S` (all their individuals are interviewed) and have exactly `j`
-individuals in `S`. -/
+/-- The number `w` of `g` person `s` step `k` direction relationships that are observed in a `t`
+stage snowball sample with initial sample `S` (all their individuals are interviewed) and have
+exactly `j` individuals in `S`. -/
 noncomputable def observed (s g t : ℕ) (S : Set V) (j : ℕ) : ℕ :=
   #((P.relationships s g).filter fun A : Finset V ↦
     (A : Set V) ⊆ P.interviewed S t ∧ ((A : Set V) ∩ S).ncard = j)
@@ -115,8 +115,8 @@ noncomputable def randomChoices (V : Type*) (k : ℕ) : Measure (Population V k)
 /-- `c_{sk} = k + k² + ⋯ + k^s`. -/
 def geomSum (s k : ℕ) : ℕ := ∑ t ∈ Finset.Icc 1 s, k ^ t
 
-/-- The limit `I_s` of the proportion of a large population with random choices that is interviewed in an
-`s` stage `k` name snowball sample: `I_0 = p` and `I_s = 1 - (1 - p) exp (-k I_{s-1})`. -/
+/-- The limit `I_s` of the proportion of a large population with random choices that is interviewed
+in an `s` stage `k` name snowball sample: `I_0 = p` and `I_s = 1 - (1 - p) exp (-k I_{s-1})`. -/
 noncomputable def limitProportion (k : ℕ) (p : I) : ℕ → ℝ
   | 0 => p
   | s + 1 => 1 - (1 - p) * Real.exp (-(k * limitProportion k p s))

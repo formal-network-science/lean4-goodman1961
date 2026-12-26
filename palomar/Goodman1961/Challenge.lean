@@ -10,39 +10,40 @@ public import Mathlib.Analysis.SpecialFunctions.Exponential
 Leo A. Goodman, *Snowball Sampling*, Ann. Math. Statist. 32 (1961), 148–170,
 <https://doi.org/10.1214/aoms/1177705148>.
 
-Each individual of a finite population `V` would name `k` different other individuals if asked. In an
-`s` stage `k` name snowball sample, the initial sample contains each individual independently with
-probability `p` (the law `setBer(Set.univ, p)` of a random subset of `V`), its members are interviewed,
-and each of the stages `1, …, s` consists of the individuals who are named in the stage before and were
-not interviewed yet. The sample serves to estimate the number `M_{sk}` of `s + k` person `s` step `k`
-direction relationships: sets of `s + k` individuals such that, starting with any of them, `s` steps along
-the names reach all the others and nobody else. For `k = 1` they are the circular relationships, for
-`s = 1` the cliques, and for `s = k = 1` the mutual relationships.
+Each individual of a finite population `V` would name `k` different other individuals if asked. In
+an `s` stage `k` name snowball sample, the initial sample contains each individual independently
+with probability `p` (the law `setBer(Set.univ, p)` of a random subset of `V`), its members are
+interviewed, and each of the stages `1, …, s` consists of the individuals who are named in the stage
+before and were not interviewed yet. The sample serves to estimate the number `M_{sk}` of `s + k`
+person `s` step `k` direction relationships: sets of `s + k` individuals such that, starting with
+any of them, `s` steps along the names reach all the others and nobody else. For `k = 1` they are
+the circular relationships, for `s = 1` the cliques, and for `s = k = 1` the mutual relationships.
 
 * `mem_relationships_one_two`, `relationships_one_eq_cliques`, `relationships_eq_circular`: what the
   relationships are in these cases.
-* `estimator`: the number `x` of relationships that are observed with an individual or more in the initial
-  sample is binomial, and `x / (1 - (1 - p) ^ (s + k))` is an unbiased estimator of `M_{sk}` with an explicit
-  variance.
-* `theorem1`: the paper's Theorem 1, corrected. For `s = k = 1` this estimator has minimum variance among all
-  the estimators that are based on the numbers of observed relationships with one and with two individuals
-  in the sample and on the number `z` of the other sampled individuals, and that are unbiased for every
-  population. The paper states it for every population. It fails at the populations with one mutual
-  relationship and one or two other individuals, which are excluded here
+* `estimator`: the number `x` of relationships that are observed with an individual or more in the
+  initial sample is binomial, and `x / (1 - (1 - p) ^ (s + k))` is an unbiased estimator of `M_{sk}`
+  with an explicit variance.
+* `theorem1`: the paper's Theorem 1, corrected. For `s = k = 1` this estimator has minimum variance
+  among all the estimators that are based on the numbers of observed relationships with one and with
+  two individuals in the sample and on the number `z` of the other sampled individuals, and that are
+  unbiased for every population. The paper states it for every population. It fails at the
+  populations with one mutual relationship and one or two other individuals, which are excluded here
   (`theorem1_counterexample`).
 * `minimum_variance`: the same for all `s` and `k` (Section 4), with the corresponding exceptions.
-* `theorem2`, `theorem3`: the maximum expected number of individuals interviewed is `N (1 - (1 - p) ^ 2)` for
-  `s = k = 1` and `N > 1`, and `N (1 - (1 - p) ^ (c + 1))` with `c = k + k ^ 2 + ⋯ + k ^ s` in general, for `N`
-  sufficiently large.
-* `expected_cliques`, `expected_circles`: the expected numbers of cliques and of circular relationships
-  when each individual names `k` others at random (Section 5).
-* `proportion_interviewed`: with random choices, the proportion of the population that is interviewed
-  converges in probability to `I_s`, where `I_0 = p` and `I_s = 1 - (1 - p) exp (-k I_{s-1})` (Section 5).
+* `theorem2`, `theorem3`: the maximum expected number of individuals interviewed is
+  `N (1 - (1 - p) ^ 2)` for `s = k = 1` and `N > 1`, and `N (1 - (1 - p) ^ (c + 1))` with
+  `c = k + k ^ 2 + ⋯ + k ^ s` in general, for `N` sufficiently large.
+* `expected_cliques`, `expected_circles`: the expected numbers of cliques and of circular
+  relationships when each individual names `k` others at random (Section 5).
+* `proportion_interviewed`: with random choices, the proportion of the population that is
+  interviewed converges in probability to `I_s`, where `I_0 = p` and
+  `I_s = 1 - (1 - p) exp (-k I_{s-1})` (Section 5).
 
-A population may be empty: in `theorem1` and `minimum_variance` the competing estimators are also unbiased,
-that is, have expected value zero, for the population without individuals. If only the populations with an
-individual or more were considered, the populations that consist of the individuals of one relationship
-(`T = 0`) would be exceptions too. -/
+A population may be empty: in `theorem1` and `minimum_variance` the competing estimators are also
+unbiased, that is, have expected value zero, for the population without individuals. If only the
+populations with an individual or more were considered, the populations that consist of the
+individuals of one relationship (`T = 0`) would be exceptions too. -/
 
 @[expose] public section
 
@@ -72,8 +73,8 @@ variable {V : Type*} {k : ℕ} (P : Population V k)
 
 /-- The state of the snowball sampling procedure after `t` stages, from the initial sample `S`: the
 individuals of stage `t`, and all those of the initial sample and of the stages `1, …, t`. Stage
-`t + 1` consists of the individuals who were in neither the sample nor an earlier stage and are named
-by an individual of stage `t`. -/
+`t + 1` consists of the individuals who were in neither the sample nor an earlier stage and are
+named by an individual of stage `t`. -/
 def stages (S : Set V) : ℕ → Set V × Set V
   | 0 => (S, S)
   | t + 1 =>
@@ -88,8 +89,8 @@ def interviewed (S : Set V) (s : ℕ) : Set V := (P.stages S s).2
 
 variable [DecidableEq V]
 
-/-- Starting with the individual `i`, the individuals on step `t`: `i` himself on step `0`, and on step
-`t + 1` the individuals named by those on step `t`. -/
+/-- Starting with the individual `i`, the individuals on step `t`: `i` himself on step `0`, and on
+step `t + 1` the individuals named by those on step `t`. -/
 def step (i : V) : ℕ → Finset V
   | 0 => {i}
   | t + 1 => (step i t).biUnion P.names
@@ -117,9 +118,9 @@ def numRelationships (s g : ℕ) : ℕ := #(P.relationships s g)
 def numOutside (s g : ℕ) : ℕ := #{i : V | ∀ A ∈ P.relationships s g, i ∉ A}
 
 open Classical in
-/-- The number `w` of `g` person `s` step `k` direction relationships that are observed in a `t` stage
-snowball sample with initial sample `S` (all their individuals are interviewed) and have exactly `j`
-individuals in `S`. -/
+/-- The number `w` of `g` person `s` step `k` direction relationships that are observed in a `t`
+stage snowball sample with initial sample `S` (all their individuals are interviewed) and have
+exactly `j` individuals in `S`. -/
 noncomputable def observed (s g t : ℕ) (S : Set V) (j : ℕ) : ℕ :=
   #((P.relationships s g).filter fun A : Finset V ↦
     (A : Set V) ⊆ P.interviewed S t ∧ ((A : Set V) ∩ S).ncard = j)
@@ -147,8 +148,8 @@ noncomputable def randomChoices (V : Type*) (k : ℕ) : Measure (Population V k)
 /-- `c_{sk} = k + k² + ⋯ + k^s`. -/
 def geomSum (s k : ℕ) : ℕ := ∑ t ∈ Finset.Icc 1 s, k ^ t
 
-/-- The limit `I_s` of the proportion of a large population with random choices that is interviewed in an
-`s` stage `k` name snowball sample: `I_0 = p` and `I_s = 1 - (1 - p) exp (-k I_{s-1})`. -/
+/-- The limit `I_s` of the proportion of a large population with random choices that is interviewed
+in an `s` stage `k` name snowball sample: `I_0 = p` and `I_s = 1 - (1 - p) exp (-k I_{s-1})`. -/
 noncomputable def limitProportion (k : ℕ) (p : I) : ℕ → ℝ
   | 0 => p
   | s + 1 => 1 - (1 - p) * Real.exp (-(k * limitProportion k p s))
@@ -163,8 +164,8 @@ namespace Goodman1961Challenge
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {k s : ℕ} {p : I}
 
-/-- The two person one step one direction relationships are the pairs of individuals who would name each
-other. -/
+/-- The two person one step one direction relationships are the pairs of individuals who would name
+each other. -/
 theorem mem_relationships_one_two (P : Population V 1) (A : Finset V) :
     A ∈ P.relationships 1 2 ↔ ∃ i j, i ≠ j ∧ A = {i, j} ∧ j ∈ P.names i ∧ i ∈ P.names j := by
   sorry
@@ -174,32 +175,34 @@ theorem relationships_one_eq_cliques (P : Population V k) (A : Finset V) :
     A ∈ P.relationships 1 (1 + k) ↔ #A = k + 1 ∧ ∀ i ∈ A, P.names i = A.erase i := by
   sorry
 
-/-- The `s + 1` person `s` step one direction relationships are the circular relationships: the first
-individual would name the second, the second would name the third, …, and the last would name the first. -/
+/-- The `s + 1` person `s` step one direction relationships are the circular relationships: the
+first individual would name the second, the second would name the third, …, and the last would name
+the first. -/
 theorem relationships_eq_circular (hs : 1 ≤ s) (P : Population V 1) (A : Finset V) :
     A ∈ P.relationships s (s + 1) ↔
       ∃ e : ZMod (s + 1) ↪ V, (∀ i, i ∈ A ↔ ∃ a, e a = i) ∧ ∀ a, e (a + 1) ∈ P.names (e a) := by
   sorry
 
-/-- **Sections 2, 3 and 4.** The number `x_{sk} = w_{s,k,1} + ⋯ + w_{s,k,s+k}` of relationships observed in an
-`s` stage sample is binomial with parameters `M_{sk}` and `1 - (1 - p) ^ (s + k)`, and
-`x_{sk} / (1 - (1 - p) ^ (s + k))` is an unbiased estimator of `M_{sk}` with variance
+/-- **Sections 2, 3 and 4.** The number `x_{sk} = w_{s,k,1} + ⋯ + w_{s,k,s+k}` of relationships
+observed in an `s` stage sample is binomial with parameters `M_{sk}` and `1 - (1 - p) ^ (s + k)`,
+and `x_{sk} / (1 - (1 - p) ^ (s + k))` is an unbiased estimator of `M_{sk}` with variance
 `M_{sk} (1 - p) ^ (s + k) / (1 - (1 - p) ^ (s + k))`. -/
 theorem estimator (hp : (0 : ℝ) < p) (hs : 1 ≤ s) (P : Population V k) :
     (∃ r : I, (r : ℝ) = 1 - (1 - (p : ℝ)) ^ (s + k) ∧
       HasLaw (fun S => ∑ j ∈ Finset.Icc 1 (s + k), P.observed s (s + k) s S j)
         Bin(P.numRelationships s (s + k), r) setBer(Set.univ, p)) ∧
-    ∫ S, (∑ j ∈ Finset.Icc 1 (s + k), (P.observed s (s + k) s S j : ℝ)) / (1 - (1 - (p : ℝ)) ^ (s + k))
+    ∫ S, (∑ j ∈ Finset.Icc 1 (s + k), (P.observed s (s + k) s S j : ℝ)) /
+      (1 - (1 - (p : ℝ)) ^ (s + k))
       ∂setBer(Set.univ, p) = (P.numRelationships s (s + k) : ℝ) ∧
     Var[fun S => (∑ j ∈ Finset.Icc 1 (s + k), (P.observed s (s + k) s S j : ℝ)) /
         (1 - (1 - (p : ℝ)) ^ (s + k)); setBer(Set.univ, p)] =
       P.numRelationships s (s + k) * (1 - (p : ℝ)) ^ (s + k) / (1 - (1 - (p : ℝ)) ^ (s + k)) := by
   sorry
 
-/-- **Theorem 1**, corrected. If the population characteristics, its size included, are completely unknown,
-the estimator `M̂₁₁ = (w₁₁₁ + w₁₁₂) / (p (2 - p))` has minimum variance among all unbiased estimators of `M₁₁`
-based on the simplified set of data `(w₁₁₁, w₁₁₂, z₁₁)`, at every population except those with exactly one
-mutual relationship and one or two other individuals. -/
+/-- **Theorem 1**, corrected. If the population characteristics, its size included, are completely
+unknown, the estimator `M̂₁₁ = (w₁₁₁ + w₁₁₂) / (p (2 - p))` has minimum variance among all unbiased
+estimators of `M₁₁` based on the simplified set of data `(w₁₁₁, w₁₁₂, z₁₁)`, at every population
+except those with exactly one mutual relationship and one or two other individuals. -/
 theorem theorem1 (hp : (0 : ℝ) < p) (f : ℕ → ℕ → ℕ → ℝ)
     (hf : ∀ (N : ℕ) (Q : Population (Fin N) 1),
       ∫ S, f (Q.observed 1 2 1 S 1) (Q.observed 1 2 1 S 2) (Q.sampledOutside 1 2 S)
@@ -212,10 +215,12 @@ theorem theorem1 (hp : (0 : ℝ) < p) (f : ℕ → ℕ → ℕ → ℝ)
         setBer(Set.univ, p)] := by
   sorry
 
-/-- The exceptions of `theorem1` are necessary: for `T = 1` and for `T = 2`, some estimator based on the
-simplified set of data is unbiased for every population and has a smaller variance than `M̂₁₁` at every
-population with one mutual relationship and `T` other individuals, and there are such populations. -/
-theorem theorem1_counterexample (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) (T : ℕ) (hT : T = 1 ∨ T = 2) :
+/-- The exceptions of `theorem1` are necessary: for `T = 1` and for `T = 2`, some estimator based on
+the simplified set of data is unbiased for every population and has a smaller variance than `M̂₁₁`
+at every population with one mutual relationship and `T` other individuals, and there are such
+populations. -/
+theorem theorem1_counterexample (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) (T : ℕ)
+    (hT : T = 1 ∨ T = 2) :
     (∃ f : ℕ → ℕ → ℕ → ℝ,
       (∀ (N : ℕ) (Q : Population (Fin N) 1),
         ∫ S, f (Q.observed 1 2 1 S 1) (Q.observed 1 2 1 S 2) (Q.sampledOutside 1 2 S)
@@ -229,12 +234,13 @@ theorem theorem1_counterexample (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) (T :
   sorry
 
 /-- **Section 4**, corrected: the extension of Theorem 1 to all `s` and `k`. The exceptions are the
-populations with exactly one relationship and `T` other individuals, where `1 ≤ T ≤ k`, or `T = k + 1` when
-`s = 1`. -/
+populations with exactly one relationship and `T` other individuals, where `1 ≤ T ≤ k`, or
+`T = k + 1` when `s = 1`. -/
 theorem minimum_variance (hp : (0 : ℝ) < p) (hs : 1 ≤ s) (hk : 1 ≤ k)
     (f : (Finset.Icc 1 (s + k) → ℕ) → ℕ → ℝ)
     (hf : ∀ (N : ℕ) (Q : Population (Fin N) k),
-      ∫ S, f (fun j => Q.observed s (s + k) s S j) (Q.sampledOutside s (s + k) S) ∂setBer(Set.univ, p) =
+      ∫ S, f (fun j => Q.observed s (s + k) s S j)
+        (Q.sampledOutside s (s + k) S) ∂setBer(Set.univ, p) =
         Q.numRelationships s (s + k))
     (P : Population V k)
     (hP : ¬ (P.numRelationships s (s + k) = 1 ∧
@@ -246,16 +252,17 @@ theorem minimum_variance (hp : (0 : ℝ) < p) (hs : 1 ≤ s) (hk : 1 ≤ k)
         setBer(Set.univ, p)] := by
   sorry
 
-/-- **Theorem 2.** For all `N > 1`, the maximum expected number of individuals interviewed in a one stage one
-name sample is `N p (2 - p) = N (1 - (1 - p) ^ 2)`. -/
+/-- **Theorem 2.** For all `N > 1`, the maximum expected number of individuals interviewed in a one
+stage one name sample is `N p (2 - p) = N (1 - (1 - p) ^ 2)`. -/
 theorem theorem2 (N : ℕ) (hN : 1 < N) (p : I) :
     IsGreatest {e : ℝ | ∃ P : Population (Fin N) 1,
         e = ∫ S, ((P.interviewed S 1).ncard : ℝ) ∂setBer(Set.univ, p)} (N * p * (2 - p)) ∧
       (N : ℝ) * p * (2 - p) = N * (1 - (1 - (p : ℝ)) ^ 2) := by
   sorry
 
-/-- **Theorem 3.** When `s` and `k` are specified integers, the maximum expected number of individuals
-interviewed is `N (1 - (1 - p) ^ (c + 1))`, `c = k + k ^ 2 + ⋯ + k ^ s`, for `N` sufficiently large. -/
+/-- **Theorem 3.** When `s` and `k` are specified integers, the maximum expected number of
+individuals interviewed is `N (1 - (1 - p) ^ (c + 1))`, `c = k + k ^ 2 + ⋯ + k ^ s`, for `N`
+sufficiently large. -/
 theorem theorem3 (s k : ℕ) :
     ∃ N₀ : ℕ, ∀ N ≥ N₀, ∀ p : I,
       IsGreatest {e : ℝ | ∃ P : Population (Fin N) k,
@@ -263,22 +270,23 @@ theorem theorem3 (s k : ℕ) :
         (N * (1 - (1 - (p : ℝ)) ^ (geomSum s k + 1))) := by
   sorry
 
-/-- **Section 5.** The expected number of `k + 1` person cliques when each individual names `k` others at
-random. -/
+/-- **Section 5.** The expected number of `k + 1` person cliques when each individual names `k`
+others at random. -/
 theorem expected_cliques (hk : k < Fintype.card V) :
     ∫ P, (P.numRelationships 1 (1 + k) : ℝ) ∂randomChoices V k =
       (Fintype.card V).choose (k + 1) / ((Fintype.card V - 1).choose k : ℝ) ^ (k + 1) := by
   sorry
 
-/-- **Section 5.** The expected number of `s + 1` person circular relationships when each individual names
-one other at random. -/
+/-- **Section 5.** The expected number of `s + 1` person circular relationships when each individual
+names one other at random. -/
 theorem expected_circles (hs : 1 ≤ s) (hN : 2 ≤ Fintype.card V) :
     ∫ P, (P.numRelationships s (s + 1) : ℝ) ∂randomChoices V 1 =
       (Fintype.card V).choose (s + 1) * ((s ! : ℝ) / ((Fintype.card V : ℝ) - 1) ^ (s + 1)) := by
   sorry
 
 /-- **Section 5.** When each individual names `k` others at random, the proportion of the population
-interviewed in an `s` stage `k` name snowball sample converges in probability to `I_s` as `N → ∞`. -/
+interviewed in an `s` stage `k` name snowball sample converges in probability to `I_s` as `N → ∞`.
+-/
 theorem proportion_interviewed (k s : ℕ) (p : I) (ε : ℝ) (hε : 0 < ε) :
     Tendsto (fun N : ℕ => ((randomChoices (Fin N) k).prod setBer((Set.univ : Set (Fin N)), p)).real
       {x | ε ≤ |((x.1.interviewed x.2 s).ncard : ℝ) / N - limitProportion k p s|}) atTop (𝓝 0) := by

@@ -38,10 +38,11 @@ lemma condExp_ae_eq (hu : Measurable u) (hD : HasCondDistrib D u κ P) (ht : Str
   filter_upwards [h1, h3] with ω hω hω'
   rw [hω, hω']
 
-/-- **Blackwell's theorem** (`blackwell1947:sufficient`), unbiasedness. If the conditional law `κ` of the data `D` given the
-statistic `u` is the same for all the distributions `P` considered (`u` is sufficient), then
-`x ↦ ∫ t dκ(x)` is one function for all of them, and as an estimator based on `u` it has the
-expectation of `t`. The proof is that a conditional expectation has the expectation of the variable. -/
+/-- **Blackwell's theorem** (`blackwell1947:sufficient`), unbiasedness. If the conditional law `κ`
+of the data `D` given the statistic `u` is the same for all the distributions `P` considered (`u` is
+sufficient), then `x ↦ ∫ t dκ(x)` is one function for all of them, and as an estimator based on `u`
+it has the expectation of `t`. As in the source (p. 106), this is because a conditional expectation
+has the expectation of the variable. -/
 theorem integral_condExp_eq (hu : Measurable u) (hD : HasCondDistrib D u κ P)
     (ht : StronglyMeasurable t) (hi : Integrable (fun ω => t (D ω)) P) :
     ∫ ω, (∫ y, t y ∂κ (u ω)) ∂P = ∫ ω, t (D ω) ∂P :=
@@ -49,8 +50,9 @@ theorem integral_condExp_eq (hu : Measurable u) (hD : HasCondDistrib D u κ P)
     (integral_condExp (f := fun ω => t (D ω)) hu.comap_le)
 
 /-- **Blackwell's theorem** (`blackwell1947:sufficient`), variance. The estimator `x ↦ ∫ t dκ(x)`
-based on the sufficient statistic `u` has a variance no larger than that of `t`. The proof is the decomposition of the variance of `t`
-into the variance of its conditional expectation and the expected conditional variance. -/
+based on the sufficient statistic `u` has a variance no larger than that of `t`. The proof is that
+of Theorem 2 of the source (p. 106): the variance of `t` is the variance of its conditional
+expectation plus the expected square of the difference of the two. -/
 theorem variance_condExp_le (hu : Measurable u) (hD : HasCondDistrib D u κ P)
     (ht : StronglyMeasurable t) (h2 : MemLp (fun ω => t (D ω)) 2 P) :
     Var[fun ω => ∫ y, t y ∂κ (u ω); P] ≤ Var[fun ω => t (D ω); P] := by

@@ -9,14 +9,14 @@ One stage and one name. The estimator `M̂₁₁ = x₁₁ / (p (2 - p))` and th
 `(w₁₁₁, w₁₁₂, z₁₁)`: its joint law, the sufficiency of `(x₁₁, z₁₁)`, the uniqueness of the unbiased
 estimator based on `x₁₁`, and the minimum variance of `M̂₁₁`.
 
-The paper's Theorem 1 makes no exception. Its proof uses that `(M₁₁, T₁₁)` ranges through a Cartesian
-product, and with this premise the theorem holds (`theorem1_cartesian`). But no population has no mutual
-relationship and exactly one or two individuals, so `(0, 1)` and `(0, 2)` are not values of
-`(M₁₁, T₁₁)`, and the theorem fails at the populations with one mutual relationship and one or two other
-individuals (`theorem1_counterexample`). It holds at all the others (`theorem1`). The population without
-individuals counts as a population here. If it is excluded, `(0, 0)` is not a value of `(M₁₁, T₁₁)` either,
-and the theorem fails also at the populations that consist of two individuals who would name each other
-(`theorem1_counterexample_of_nonempty`).
+The paper's Theorem 1 makes no exception. Its proof uses that `(M₁₁, T₁₁)` ranges through a
+Cartesian product, and with this premise the theorem holds (`theorem1_cartesian`). But no population
+has no mutual relationship and exactly one or two individuals, so `(0, 1)` and `(0, 2)` are not
+values of `(M₁₁, T₁₁)`, and the theorem fails at the populations with one mutual relationship and
+one or two other individuals (`theorem1_counterexample`). It holds at all the others (`theorem1`).
+The population without individuals counts as a population here. If it is excluded, `(0, 0)` is not a
+value of `(M₁₁, T₁₁)` either, and the theorem fails also at the populations that consist of two
+individuals who would name each other (`theorem1_counterexample_of_nonempty`).
 -/
 
 @[expose] public section
@@ -34,8 +34,10 @@ theorem integral_sample_size :
     (∀ S : Set V, P.y S + P.sampledOutside 1 2 S = S.ncard) ∧
       ∫ S, (S.ncard : ℝ) ∂setBer((Set.univ : Set V), p) = Fintype.card V * p ∧
       ∫ S, (S.ncard : ℝ) ∂setBer((Set.univ : Set V), p) =
-        ∫ S, (P.y S : ℝ) ∂setBer(Set.univ, p) + ∫ S, (P.sampledOutside 1 2 S : ℝ) ∂setBer(Set.univ, p) ∧
-      ∫ S, (P.y S : ℝ) ∂setBer(Set.univ, p) + ∫ S, (P.sampledOutside 1 2 S : ℝ) ∂setBer(Set.univ, p) =
+        ∫ S, (P.y S : ℝ) ∂setBer(Set.univ, p) +
+          ∫ S, (P.sampledOutside 1 2 S : ℝ) ∂setBer(Set.univ, p) ∧
+      ∫ S, (P.y S : ℝ) ∂setBer(Set.univ, p) +
+        ∫ S, (P.sampledOutside 1 2 S : ℝ) ∂setBer(Set.univ, p) =
         2 * P.numRelationships 1 2 * p + P.numOutside 1 2 * p := by
   have h1 (S : Set V) : P.y S + P.sampledOutside 1 2 S = S.ncard := by
     have h : {i ∈ S | ∀ A ∈ P.relationships 1 2, i ∉ A} =
@@ -60,8 +62,8 @@ private lemma measureReal_inter_eq_mul {Ω α β : Type*} [MeasurableSpace Ω] [
     ENNReal.toReal_mul]
   rfl
 
-/-- **Section 2** (`s2:joint`). The joint distribution of `w₁₁₁, w₁₁₂, z₁₁` is the product of a trinomial
-and a binomial distribution. -/
+/-- **Section 2** (`s2:joint`). The joint distribution of `w₁₁₁, w₁₁₂, z₁₁` is the product of a
+trinomial and a binomial distribution. -/
 theorem joint_distribution (a b c : ℕ) (hab : a + b ≤ P.numRelationships 1 2) :
     setBer(Set.univ, p).real
         {S | P.observed 1 2 1 S 1 = a ∧ P.observed 1 2 1 S 2 = b ∧ P.sampledOutside 1 2 S = c} =
@@ -85,7 +87,8 @@ theorem joint_distribution (a b c : ℕ) (hab : a + b ≤ P.numRelationships 1 2
     omega
   rw [h1, measureReal_inter_eq_mul hind, h2,
     trinomial P b a (by omega)]
-  have h3 := (P.hasLaw_sampledOutside (s := 1) (g := 2) p).measureReal_eq (p := fun z => z = c) .of_discrete
+  have h3 := (P.hasLaw_sampledOutside (s := 1) (g := 2) p).measureReal_eq
+      (p := fun z => z = c) .of_discrete
   have h4 : setBer(Set.univ, p).real (P.sampledOutside 1 2 ⁻¹' {c}) =
       (P.numOutside 1 2).choose c * (p : ℝ) ^ c * (1 - p) ^ (P.numOutside 1 2 - c) :=
     h3.trans (binomial_real_singleton _ _ _)
@@ -106,7 +109,8 @@ private lemma indepFun_x₁₁_z₁₁ :
     IndepFun (P.observedAtLeast 1 2 1 1) (P.sampledOutside 1 2) setBer(Set.univ, p) := by
   have hind := P.indepFun_observed_sampledOutside (s := 1) (g := 2) (t := 1) (d := 1) p le_rfl
     (Or.inl le_rfl)
-  have h := hind.comp (Measurable.of_discrete (f := fun w : Finset.Icc 1 2 → ℕ => ∑ j, w j)) measurable_id
+  have h := hind.comp
+      (Measurable.of_discrete (f := fun w : Finset.Icc 1 2 → ℕ => ∑ j, w j)) measurable_id
   have h1 : P.observedAtLeast 1 2 1 1 =
       (fun w : Finset.Icc 1 2 → ℕ => ∑ j, w j) ∘ fun S j => P.observed 1 2 1 S j :=
     funext fun S => (Population.total_simplified (P := P) S).symm
@@ -124,11 +128,12 @@ private lemma measureReal_z₁₁ (c : ℕ) : setBer(Set.univ, p).real {S | P.sa
   ((P.hasLaw_sampledOutside p).measureReal_eq (p := fun z => z = c) .of_discrete).trans
     (binomial_real_singleton _ _ _)
 
-/-- **Section 2** (`s2:cond`). The conditional distribution of `(w₁₁₁, w₁₁₂, z₁₁)` given `x₁₁` and `z₁₁` is
-`r ^ w₁₁₂ h ^ w₁₁₁ C(x₁₁, w₁₁₁)`, with `r = p / (2 - p)` and `h = 1 - r`. It depends neither on `M₁₁` nor on
-`T₁₁`: `x₁₁` and `z₁₁` are jointly sufficient. -/
+/-- **Section 2** (`s2:cond`). The conditional distribution of `(w₁₁₁, w₁₁₂, z₁₁)` given `x₁₁` and
+`z₁₁` is `r ^ w₁₁₂ h ^ w₁₁₁ C(x₁₁, w₁₁₁)`, with `r = p / (2 - p)` and `h = 1 - r`. It depends
+neither on `M₁₁` nor on `T₁₁`: `x₁₁` and `z₁₁` are jointly sufficient. -/
 theorem conditional_distribution (hp : (0 : ℝ) < p) (a b c : ℕ)
-    (h : setBer(Set.univ, p) {S | P.observedAtLeast 1 2 1 1 S = a + b ∧ P.sampledOutside 1 2 S = c} ≠
+    (h : setBer(Set.univ, p)
+      {S | P.observedAtLeast 1 2 1 1 S = a + b ∧ P.sampledOutside 1 2 S = c} ≠
       0) :
     (ProbabilityTheory.cond setBer(Set.univ, p)
         {S | P.observedAtLeast 1 2 1 1 S = a + b ∧ P.sampledOutside 1 2 S = c}).real
@@ -136,7 +141,8 @@ theorem conditional_distribution (hp : (0 : ℝ) < p) (a b c : ℕ)
       ((p : ℝ) / (2 - p)) ^ b * (1 - (p : ℝ) / (2 - p)) ^ a * (a + b).choose a := by
   have hx := counts P
   set A := {S : Set V | P.observedAtLeast 1 2 1 1 S = a + b ∧ P.sampledOutside 1 2 S = c} with hA
-  have hsub : A ∩ {S | P.observed 1 2 1 S 1 = a ∧ P.observed 1 2 1 S 2 = b ∧ P.sampledOutside 1 2 S = c} =
+  have hsub : A ∩
+      {S | P.observed 1 2 1 S 1 = a ∧ P.observed 1 2 1 S 2 = b ∧ P.sampledOutside 1 2 S = c} =
       {S | P.observed 1 2 1 S 1 = a ∧ P.observed 1 2 1 S 2 = b ∧ P.sampledOutside 1 2 S = c} := by
     refine Set.inter_eq_right.2 fun S hS => ?_
     have h1 : P.observed 1 2 1 S 1 = a ∧ P.observed 1 2 1 S 2 = b ∧ P.sampledOutside 1 2 S = c := hS
@@ -165,8 +171,9 @@ theorem conditional_distribution (hp : (0 : ℝ) < p) (a b c : ℕ)
   simp only [mul_pow]
   ring
 
-/-- **Equation (1)** (`eq:1`). The joint distribution of `x₁₁` and `z₁₁` is the product of the distribution of
-`x₁₁`, which depends on `M₁₁` only, and that of `z₁₁`, which depends on `T₁₁` only. -/
+/-- **Equation (1)** (`eq:1`). The joint distribution of `x₁₁` and `z₁₁` is the product of the
+distribution of `x₁₁`, which depends on `M₁₁` only, and that of `z₁₁`, which depends on `T₁₁` only.
+-/
 theorem equation1 :
     (∀ a c : ℕ, setBer(Set.univ, p).real
         {S | P.observedAtLeast 1 2 1 1 S = a ∧ P.sampledOutside 1 2 S = c} =
@@ -175,9 +182,9 @@ theorem equation1 :
     IndepFun (P.observedAtLeast 1 2 1 1) (P.sampledOutside 1 2) setBer(Set.univ, p) := by
   exact ⟨measureReal_x₁₁_z₁₁ P, indepFun_x₁₁_z₁₁ P⟩
 
-/-- **Section 2** (`s2:blackwell`). Blackwell's method: to any estimator `M⁺` based on `(x₁₁, z₁₁)` and any
-value `T` of `T₁₁` there corresponds an estimator `M⁺⁺` based on `x₁₁` that has at every population with
-this `T₁₁` the expected value of `M⁺` and a variance no larger. -/
+/-- **Section 2** (`s2:blackwell`). Blackwell's method: to any estimator `M⁺` based on `(x₁₁, z₁₁)`
+and any value `T` of `T₁₁` there corresponds an estimator `M⁺⁺` based on `x₁₁` that has at every
+population with this `T₁₁` the expected value of `M⁺` and a variance no larger. -/
 theorem exists_estimator_of_x₁₁ (hp : (0 : ℝ) < p) (Mplus : ℕ → ℕ → ℝ) (T : ℕ) :
     ∃ Mplusplus : ℕ → ℝ, ∀ (N : ℕ) (Q : Population (Fin N) 1), Q.numOutside 1 2 = T →
       ∫ S, Mplusplus (Q.observedAtLeast 1 2 1 1 S) ∂setBer(Set.univ, p) =
@@ -186,17 +193,21 @@ theorem exists_estimator_of_x₁₁ (hp : (0 : ℝ) < p) (Mplus : ℕ → ℕ �
         Var[fun S => Mplus (Q.observedAtLeast 1 2 1 1 S) (Q.sampledOutside 1 2 S);
           setBer(Set.univ, p)] := by
   refine ⟨improve 2 1 p T fun y => Mplus (total y) y.2, fun N Q hQ => ⟨?_, ?_⟩⟩
-  · have h1 := Q.integral_simplified (p := p) (s := 1) (g := 2) (t := 1) (d := 1) le_rfl (.inl le_rfl)
+  · have h1 :=
+        Q.integral_simplified (p := p) (s := 1) (g := 2) (t := 1) (d := 1) le_rfl (.inl le_rfl)
       fun y => improve 2 1 p T (fun y => Mplus (total y) y.2) (total y)
-    have h2 := Q.integral_simplified (p := p) (s := 1) (g := 2) (t := 1) (d := 1) le_rfl (.inl le_rfl)
+    have h2 :=
+      Q.integral_simplified (p := p) (s := 1) (g := 2) (t := 1) (d := 1) le_rfl (.inl le_rfl)
       fun y => Mplus (total y) y.2
     rw [hQ, integral_improve hp (by norm_num)] at h1
     rw [hQ, ← h1] at h2
     simp only [Population.total_simplified] at h2
     exact h2.symm
-  · have h1 := Q.variance_simplified (p := p) (s := 1) (g := 2) (t := 1) (d := 1) le_rfl (.inl le_rfl)
+  · have h1 :=
+        Q.variance_simplified (p := p) (s := 1) (g := 2) (t := 1) (d := 1) le_rfl (.inl le_rfl)
       fun y => improve 2 1 p T (fun y => Mplus (total y) y.2) (total y)
-    have h2 := Q.variance_simplified (p := p) (s := 1) (g := 2) (t := 1) (d := 1) le_rfl (.inl le_rfl)
+    have h2 :=
+      Q.variance_simplified (p := p) (s := 1) (g := 2) (t := 1) (d := 1) le_rfl (.inl le_rfl)
       fun y => Mplus (total y) y.2
     have h3 := variance_improve_le (g := 2) (d := 1) hp (by norm_num) (Q.numRelationships 1 2) T
       fun y => Mplus (total y) y.2
@@ -226,14 +237,16 @@ private lemma integral_div_binomial {r : I} (hr : (0 : ℝ) < r) (M : ℕ) :
     simp only [one_pow, mul_one, add_sub_cancel] at this
     rw [integral_div, this]; push_cast; field_simp
 
-/-- **Section 2** (`s2:unique`). `M̂₁₁ = x₁₁ / (p (2 - p))` is the only unbiased estimator of `M₁₁` that is based
-on `x₁₁`: the equations `∑ g(x₁₁) Pr{x₁₁} = M₁₁` for `M₁₁ = 0, 1, 2, …` define `g` recursively. -/
+/-- **Section 2** (`s2:unique`). `M̂₁₁ = x₁₁ / (p (2 - p))` is the only unbiased estimator of `M₁₁`
+that is based on `x₁₁`: the equations `∑ g(x₁₁) Pr{x₁₁} = M₁₁` for `M₁₁ = 0, 1, 2, …` define `g`
+recursively. -/
 theorem unique_estimator_of_x₁₁ (hp : (0 : ℝ) < p) (f : ℕ → ℝ) :
     (∀ (N : ℕ) (Q : Population (Fin N) 1),
       ∫ S, f (Q.observedAtLeast 1 2 1 1 S) ∂setBer(Set.univ, p) = Q.numRelationships 1 2) ↔
     ∀ x : ℕ, f x = x / (p * (2 - p)) := by
   obtain ⟨r, hr, hr0, hlaw⟩ := exists_prob hp
-  have hE (N : ℕ) (Q : Population (Fin N) 1) : ∫ S, f (Q.observedAtLeast 1 2 1 1 S) ∂setBer(Set.univ, p) =
+  have hE (N : ℕ) (Q : Population (Fin N) 1) :
+      ∫ S, f (Q.observedAtLeast 1 2 1 1 S) ∂setBer(Set.univ, p) =
       ∫ x, f x ∂Bin(Q.numRelationships 1 2, r) :=
     (hlaw N Q).integral_comp (f := f) Measurable.of_discrete.aestronglyMeasurable
   simp_rw [hE, ← hr]
@@ -245,7 +258,8 @@ theorem unique_estimator_of_x₁₁ (hp : (0 : ℝ) < p) (f : ℕ → ℝ) :
         (Or.inr (by simp [Population.Exceptional]))
       have h1 := h N Q
       rw [show Q.numRelationships 1 2 = M from hQ] at h1
-      rw [integral_sub (integrable_binomial _) (integrable_binomial _), h1, integral_div_binomial hr0,
+      rw [integral_sub (integrable_binomial _) (integrable_binomial _), h1,
+        integral_div_binomial hr0,
         sub_self]
     exact sub_eq_zero.1 (congrFun h0 x)
   · intro h N Q
@@ -264,14 +278,15 @@ lemma integral_total_snd (f : ℕ → ℕ → ℝ) (M T : ℕ) :
   have h1 := hlaw.integral_comp (f := fun u : ℕ × ℕ => f u.1 u.2)
     Measurable.of_discrete.aestronglyMeasurable
   refine h1.trans (integral_prod_symm _ ?_)
-  have hm := (memLp_simplifiedLaw (g := 2) (d := 1) (p := p) M T fun y => f (total y) y.2).integrable
+  have hm :=
+    (memLp_simplifiedLaw (g := 2) (d := 1) (p := p) M T fun y => f (total y) y.2).integrable
     (by norm_num)
   rw [← hlaw.map_eq]
   exact (integrable_map_measure Measurable.of_discrete.aestronglyMeasurable hlaw.aemeasurable).2 hm
 
-/-- **Section 2** (`s2:unique-xz`), under the premise of the paper: for a parameter `(M, T)` that ranges
-through a Cartesian product, `M̂₁₁` is the only function of `(x₁₁, z₁₁)` that is an unbiased estimator of
-`M`. -/
+/-- **Section 2** (`s2:unique-xz`), under the premise of the paper: for a parameter `(M, T)` that
+ranges through a Cartesian product, `M̂₁₁` is the only function of `(x₁₁, z₁₁)` that is an unbiased
+estimator of `M`. -/
 theorem unique_estimator_of_x₁₁_z₁₁_cartesian (hp : (0 : ℝ) < p) (f : ℕ → ℕ → ℝ) :
     (∀ M T : ℕ, ∫ y, f (total y) y.2 ∂simplifiedLaw 2 1 p M T = M) ↔
       ∀ x z : ℕ, f x z = x / (p * (2 - p)) := by
@@ -296,11 +311,11 @@ theorem unique_estimator_of_x₁₁_z₁₁_cartesian (hp : (0 : ℝ) < p) (f : 
     simp_rw [h, integral_div_binomial hr0]
     simp
 
-/-- **Section 2** (`s2:unique-xz-false`). `M̂₁₁` is not the only function of `(x₁₁, z₁₁)` that is an unbiased
-estimator of `M₁₁` for every population, because `(M₁₁, T₁₁)` is never `(0, 1)` nor `(0, 2)`. The paper
-claims in parentheses that it is (p. 153). Its introduction (p. 149) calls the estimator the only
-unbiased one based on the sufficient statistic: that is true of `x₁₁` (`unique_estimator_of_x₁₁`), and not
-of `(x₁₁, z₁₁)`. -/
+/-- **Section 2** (`s2:unique-xz-false`). `M̂₁₁` is not the only function of `(x₁₁, z₁₁)` that is an
+unbiased estimator of `M₁₁` for every population, because `(M₁₁, T₁₁)` is never `(0, 1)` nor
+`(0, 2)`. The paper claims in parentheses that it is (p. 153). Its introduction (p. 149) calls the
+estimator the only unbiased one based on the sufficient statistic: that is true of `x₁₁`
+(`unique_estimator_of_x₁₁`), and not of `(x₁₁, z₁₁)`. -/
 theorem not_unique_estimator_of_x₁₁_z₁₁ (hp0 : (0 : ℝ) < p) :
     ∃ f : ℕ → ℕ → ℝ,
       (∀ (N : ℕ) (Q : Population (Fin N) 1),
@@ -320,14 +335,18 @@ theorem not_unique_estimator_of_x₁₁_z₁₁ (hp0 : (0 : ℝ) < p) :
         if Q.numOutside 1 2 = 1 then 1 else 0 :=
       ((Q.hasLaw_sampledOutside p).integral_comp (f := d)
         Measurable.of_discrete.aestronglyMeasurable).trans (integral_indicator_estimator hp0 _ 1)
-    have hcd : ∫ S, c (Q.observedAtLeast 1 2 1 1 S) * d (Q.sampledOutside 1 2 S) ∂setBer(Set.univ, p) =
+    have hcd :
+        ∫ S, c (Q.observedAtLeast 1 2 1 1 S) * d (Q.sampledOutside 1 2 S) ∂setBer(Set.univ, p) =
         (∫ S, c (Q.observedAtLeast 1 2 1 1 S) ∂setBer(Set.univ, p)) *
           ∫ S, d (Q.sampledOutside 1 2 S) ∂setBer(Set.univ, p) :=
-      ((indepFun_x₁₁_z₁₁ Q).comp (Measurable.of_discrete (f := c)) (Measurable.of_discrete (f := d))).integral_fun_mul_eq_mul_integral
-        (integrable_of_finite' _).aestronglyMeasurable (integrable_of_finite' _).aestronglyMeasurable
+      ((indepFun_x₁₁_z₁₁ Q).comp (Measurable.of_discrete (f := c))
+        (Measurable.of_discrete (f := d))).integral_fun_mul_eq_mul_integral
+        (integrable_of_finite' _).aestronglyMeasurable
+          (integrable_of_finite' _).aestronglyMeasurable
     rw [integral_add (integrable_of_finite' _) (integrable_of_finite' _), hx, hcd, hc, hd]
     split_ifs with h1 h2
-    · exact absurd (Or.inl ⟨h2.ge, h2.le⟩) (Population.not_exceptional (s := 1) (k := 1) le_rfl Q h1)
+    · exact absurd (Or.inl ⟨h2.ge, h2.le⟩)
+        (Population.not_exceptional (s := 1) (k := 1) le_rfl Q h1)
     all_goals simp
   · simp only [c, d]
     simp [hp0.ne']
@@ -336,9 +355,10 @@ private lemma cast_observedAtLeast (S : Set V) : (P.observedAtLeast 1 2 1 1 S : 
     (P.observed 1 2 1 S 1 : ℝ) + P.observed 1 2 1 S 2 := by
   rw [(counts P S).2.2.2]; push_cast; ring
 
-/-- **Theorem 1** (`thm:1`), under the premise of the paper's proof: if the parameter `(M, T)` of the joint
-law of the simplified set of data ranges through the Cartesian product of `{0, 1, 2, …}` with itself,
-`M̂₁₁` has minimum variance among all unbiased estimators of `M` based on these data. -/
+/-- **Theorem 1** (`thm:1`), under the premise of the paper's proof: if the parameter `(M, T)` of
+the joint law of the simplified set of data ranges through the Cartesian product of `{0, 1, 2, …}`
+with itself, `M̂₁₁` has minimum variance among all unbiased estimators of `M` based on these data.
+-/
 theorem theorem1_cartesian (hp : (0 : ℝ) < p) {f : (Finset.Icc 1 2 → ℕ) × ℕ → ℝ}
     (hf : ∀ M T : ℕ, ∫ y, f y ∂simplifiedLaw 2 1 p M T = M) (M T : ℕ) :
     Var[fun y => (total y : ℝ) / (p * (2 - p)); simplifiedLaw 2 1 p M T] ≤
@@ -348,11 +368,11 @@ theorem theorem1_cartesian (hp : (0 : ℝ) < p) {f : (Finset.Icc 1 2 → ℕ) ×
   exact h
 
 /-- **Theorem 1** (`thm:1`), corrected. If the population characteristics, its size included, are
-completely unknown, the estimator `M̂₁₁` has minimum variance among all unbiased estimators of `M₁₁` based
-on the simplified set of data `(w₁₁₁, w₁₁₂, z₁₁)` when `s = k = 1`, at every population except those with
-exactly one mutual relationship and one or two other individuals. The population without individuals
-counts as a population: if it is excluded, the population of two individuals who would name each other
-is an exception too (`theorem1_counterexample_of_nonempty`). -/
+completely unknown, the estimator `M̂₁₁` has minimum variance among all unbiased estimators of `M₁₁`
+based on the simplified set of data `(w₁₁₁, w₁₁₂, z₁₁)` when `s = k = 1`, at every population except
+those with exactly one mutual relationship and one or two other individuals. The population without
+individuals counts as a population: if it is excluded, the population of two individuals who would
+name each other is an exception too (`theorem1_counterexample_of_nonempty`). -/
 theorem theorem1 (hp : (0 : ℝ) < p) {f : ℕ → ℕ → ℕ → ℝ}
     (hf : ∀ (N : ℕ) (Q : Population (Fin N) 1),
       ∫ S, f (Q.observed 1 2 1 S 1) (Q.observed 1 2 1 S 2) (Q.sampledOutside 1 2 S)
@@ -371,7 +391,8 @@ theorem theorem1 (hp : (0 : ℝ) < p) {f : ℕ → ℕ → ℕ → ℝ}
   simp_rw [← cast_observedAtLeast]
   exact h
 
-/-- The variance of an estimator based on `w₁₁₁` and `w₁₁₂` depends on the population through `M₁₁` only. -/
+/-- The variance of an estimator based on `w₁₁₁` and `w₁₁₂` depends on the population through `M₁₁`
+only. -/
 private lemma variance_observed (f : ℕ → ℕ → ℝ) :
     Var[fun S => f (P.observed 1 2 1 S 1) (P.observed 1 2 1 S 2); setBer(Set.univ, p)] =
       Var[fun w => f (w ⟨1, by simp⟩) (w ⟨2, by simp⟩);
@@ -380,9 +401,10 @@ private lemma variance_observed (f : ℕ → ℕ → ℝ) :
     variance_map (measurable_of_countable _).aemeasurable Measurable.of_discrete.aemeasurable]
   rfl
 
-/-- **Section 2** (`s2:mvu-w`). `M̂₁₁` has the smallest variance among all functions of `w₁₁₁` and `w₁₁₂` that
-are unbiased estimators of `M₁₁`. This follows from Theorem 1: the variances depend on `M₁₁` only, and
-Theorem 1 holds at the populations without individuals outside the mutual relationships. -/
+/-- **Section 2** (`s2:mvu-w`). `M̂₁₁` has the smallest variance among all functions of `w₁₁₁` and
+`w₁₁₂` that are unbiased estimators of `M₁₁`. This follows from Theorem 1: the variances depend on
+`M₁₁` only, and Theorem 1 holds at the populations without individuals outside the mutual
+relationships. -/
 theorem variance_Mhat_le_of_w (hp : (0 : ℝ) < p) {f : ℕ → ℕ → ℝ}
     (hf : ∀ (N : ℕ) (Q : Population (Fin N) 1),
       ∫ S, f (Q.observed 1 2 1 S 1) (Q.observed 1 2 1 S 2) ∂setBer(Set.univ, p) =
@@ -407,11 +429,12 @@ private lemma simplified_eq (S : Set V) : P.simplified 1 2 1 1 S =
   obtain ⟨hj1, hj2⟩ := Finset.mem_Icc.1 hj
   interval_cases j <;> rfl
 
-/-- **Theorem 1** (`thm:1-false`). Theorem 1 fails as stated in the paper: for `T = 1` and for `T = 2` there
-is an estimator, based on the simplified set of data and unbiased for every population, that has a
-smaller variance than `M̂₁₁` at every population with one mutual relationship and `T` other individuals;
-and there are such populations. -/
-theorem theorem1_counterexample (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) {T : ℕ} (hT : T = 1 ∨ T = 2) :
+/-- **Theorem 1** (`thm:1-false`). Theorem 1 fails as stated in the paper: for `T = 1` and for
+`T = 2` there is an estimator, based on the simplified set of data and unbiased for every
+population, that has a smaller variance than `M̂₁₁` at every population with one mutual relationship
+and `T` other individuals; and there are such populations. -/
+theorem theorem1_counterexample (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) {T : ℕ}
+    (hT : T = 1 ∨ T = 2) :
     (∃ f : ℕ → ℕ → ℕ → ℝ,
       (∀ (N : ℕ) (Q : Population (Fin N) 1),
         ∫ S, f (Q.observed 1 2 1 S 1) (Q.observed 1 2 1 S 2) (Q.sampledOutside 1 2 S)
@@ -425,7 +448,8 @@ theorem theorem1_counterexample (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) {T :
   have hE : Population.Exceptional 1 1 T := by unfold Population.Exceptional; omega
   refine ⟨?_, ?_⟩
   · obtain ⟨f, hf, hvar⟩ := exists_variance_lt_Mhat (s := 1) (k := 1) hp0 hp1 le_rfl le_rfl hE
-    refine ⟨fun a b c => f (fun j : Finset.Icc 1 2 => if (j : ℕ) = 1 then a else b, c), fun N Q => ?_,
+    refine ⟨fun a b c => f (fun j : Finset.Icc 1 2 => if (j : ℕ) = 1 then a else b, c),
+      fun N Q => ?_,
       fun N Q hM hQ => ?_⟩
     · have h := hf N Q
       simp_rw [show ∀ S, Q.simplified 1 (1 + 1) 1 1 S = _ from simplified_eq Q] at h
@@ -437,10 +461,10 @@ theorem theorem1_counterexample (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) {T :
       exact h
   · exact Population.exists_population (s := 1) (k := 1) le_rfl le_rfl 1 T (Or.inl le_rfl)
 
-/-- **Theorem 1** (`thm:1-nonempty`). If only the populations with at least one individual are considered,
-Theorem 1 also fails for `T = 0`: there is an estimator, based on the simplified set of data and unbiased
-for every nonempty population, that has a smaller variance than `M̂₁₁` at the population of two individuals
-who would name each other. -/
+/-- **Theorem 1** (`thm:1-nonempty`). If only the populations with at least one individual are
+considered, Theorem 1 also fails for `T = 0`: there is an estimator, based on the simplified set of
+data and unbiased for every nonempty population, that has a smaller variance than `M̂₁₁` at the
+population of two individuals who would name each other. -/
 theorem theorem1_counterexample_of_nonempty (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) :
     (∃ f : ℕ → ℕ → ℕ → ℝ,
       (∀ (N : ℕ) (Q : Population (Fin N) 1), 1 ≤ N →

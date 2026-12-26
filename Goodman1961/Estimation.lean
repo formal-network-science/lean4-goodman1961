@@ -3,23 +3,28 @@ module
 public import Goodman1961.Blocks
 public import Goodman1961.Constructions
 public import Goodman1961.Basic.Probability.BinomialCompleteness
-public import Goodman1961.Basic.Probability.DiscreteCondDistrib
+public import Goodman1961.Multinomial
 public import Goodman1961.External.Blackwell1947.RaoBlackwell
 
 /-!
 # Minimum variance estimation of the number of relationships
 
-The argument of the paper's Theorem 1, for any `s` and `k`, on the joint law `simplifiedLaw g d p M T`
-of the counts `w_j` of the relationships with `j ≥ d` individuals in the sample and of the number `z`
-of the other sampled individuals. Given `(x, z)`, where `x` is the total of the `w_j`, the law of
-`(w, z)` does not depend on `M` and `T` (`hasCondDistrib_simplifiedLaw`): `(x, z)` is sufficient. Since
-`x` and `z` are independent and the law of `z` depends on `T` only, the law of `(x, z)` given `x` does
-not depend on `M` (`hasCondDistrib_total`). By Blackwell's theorem, each estimator based on `(w, z)` has
-an estimator based on `x` with the same expectation for all `M` at this `T`, and no larger variance.
-The equations for `M = 0, 1, 2, …` determine the unbiased estimator based on `x` step by step: it is
+The argument of the paper's Theorem 1, for any `s` and `k`, on the joint law
+`simplifiedLaw g d p M T` of the counts `w_j` of the relationships with `j ≥ d` individuals in the
+sample and of the number `z` of the other sampled individuals. Given `(x, z)`, where `x` is the
+total of the `w_j`, the law of `(w, z)` does not depend on `M` and `T`
+(`hasCondDistrib_simplifiedLaw`): `(x, z)` is sufficient. Since `x` and `z` are independent and the
+law of `z` depends on `T` only, the law of `(x, z)` given `x` does not depend on `M`
+(`hasCondDistrib_total`). By Blackwell's theorem, each estimator based on `(w, z)` has an estimator
+based on `x` with the same expectation for all `M` at this `T`, and no larger variance. The
+equations for `M = 0, 1, 2, …` determine the unbiased estimator based on `x` step by step: it is
 `x / π`, where `π` is the probability that a relationship is counted.
 
-The equation for `M = 0` is used only for `M = 1` (`variance_le_of_unbiased`).
+Departure from the paper: its Theorem 1 takes for granted that every pair `(M, T)` occurs. When no
+population has `M = 0` with this `T`, the equation for `M = 0` is missing, and the others leave the
+estimator based on `x` undetermined up to a multiple of `(-(1 - π) / π) ^ x`. This function is
+uncorrelated with `x` when `M ≥ 2`, so the variance of `x / π` is still the smallest, except for
+`M = 1` (`variance_binomial_le`, `variance_le_of_unbiased`).
 -/
 
 @[expose] public section
@@ -33,7 +38,8 @@ variable {g d : ℕ} {p : I}
 
 /-- The class of a relationship by the number of its sampled individuals: this number when it is
 between `d` and `g`, and `none` when it is less than `d`. -/
-def cell (g d j : ℕ) : Option (Finset.Icc d g) := if h : j ∈ Finset.Icc d g then some ⟨j, h⟩ else none
+def cell (g d j : ℕ) : Option (Finset.Icc d g) :=
+  if h : j ∈ Finset.Icc d g then some ⟨j, h⟩ else none
 
 lemma cell_eq_some {j : ℕ} {i : Finset.Icc d g} : cell g d j = some i ↔ j = i := by
   unfold cell
@@ -59,7 +65,8 @@ lemma cellLaw_real_some (j : Finset.Icc d g) :
     ← binomial_real_singleton]
   congr 1; ext i; simp [cell_eq_some]
 
-/-- The law of the number of sampled individuals of a relationship, given that it is at least `d`. -/
+/-- The law of the number of sampled individuals of a relationship, given that it is at least `d`.
+-/
 noncomputable def tailLaw (g d : ℕ) (p : I) : Measure (Finset.Icc d g) :=
   ∑ j : Finset.Icc d g,
     ENNReal.ofReal ((g.choose j : ℝ) * (p : ℝ) ^ (j : ℕ) * (1 - p) ^ (g - j) / tailProb g d p) •
@@ -96,17 +103,17 @@ lemma measurable_comp_some : Measurable
     fun (N : Option (Finset.Icc d g) → ℕ) (j : Finset.Icc d g) => N (some j) :=
   .of_eval fun j => measurable_pi_apply (some j)
 
-/-- The joint law of the numbers `w_j`, `d ≤ j ≤ g`, of relationships with `j` individuals in the sample,
-when there are `M` relationships: the counts of `M` independent draws of a class. -/
+/-- The joint law of the numbers `w_j`, `d ≤ j ≤ g`, of relationships with `j` individuals in the
+sample, when there are `M` relationships: the counts of `M` independent draws of a class. -/
 noncomputable def countLaw (g d : ℕ) (p : I) (M : ℕ) : Measure (Finset.Icc d g → ℕ) :=
   (multinomialMeasure M (cellLaw g d p)).map fun N j => N (some j)
 
 instance (M : ℕ) : IsProbabilityMeasure (countLaw g d p M) :=
   (Measure.isProbabilityMeasure_map_iff measurable_comp_some.aemeasurable).2 inferInstance
 
-/-- The joint law of the numbers `w_j`, `d ≤ j ≤ g`, of relationships with `j` individuals in the sample,
-and of the number `z` of the sampled individuals who are in no relationship, when there are `M`
-relationships and `T` individuals who are in none: `z` is binomial and independent of `w`. -/
+/-- The joint law of the numbers `w_j`, `d ≤ j ≤ g`, of relationships with `j` individuals in the
+sample, and of the number `z` of the sampled individuals who are in no relationship, when there are
+`M` relationships and `T` individuals who are in none: `z` is binomial and independent of `w`. -/
 noncomputable def simplifiedLaw (g d : ℕ) (p : I) (M T : ℕ) : Measure ((Finset.Icc d g → ℕ) × ℕ) :=
   (countLaw g d p M).prod Bin(T, p)
 
@@ -139,8 +146,8 @@ theorem hasLaw_total (M T : ℕ) :
     rfl
   exact h3.comp measurePreserving_fst.hasLaw
 
-/-- **Equation (1)** (`eq:1`), for any `s` and `k`. The number `z` is independent of the counts `w_j`, so of
-their total `x`; the law of `x` depends on `M` only, and that of `z` on `T` only. -/
+/-- **Equation (1)** (`eq:1`), for any `s` and `k`. The number `z` is independent of the counts
+`w_j`, so of their total `x`; the law of `x` depends on `M` only, and that of `z` on `T` only. -/
 theorem indepFun_simplifiedLaw (M T : ℕ) :
     IndepFun (Prod.fst : (Finset.Icc d g → ℕ) × ℕ → _) Prod.snd (simplifiedLaw g d p M T) := by
   exact indepFun_prod (X := id) (Y := id) measurable_id measurable_id
@@ -149,15 +156,17 @@ theorem indepFun_simplifiedLaw (M T : ℕ) :
 theorem hasLaw_snd (M T : ℕ) : HasLaw Prod.snd Bin(T, p) (simplifiedLaw g d p M T) := by
   exact measurePreserving_snd.hasLaw
 
-/-- Given their total `x`, the counts `w_j` are those of `x` independent draws from a law that does not
-depend on `M`. -/
+/-- Given their total `x`, the counts `w_j` are those of `x` independent draws from a law that does
+not depend on `M`. -/
 theorem hasCondDistrib_fst (hp : (0 : ℝ) < p) (hd : d ≤ g) (M T : ℕ) :
-    HasCondDistrib Prod.fst total (multinomialKernel (tailLaw g d p)) (simplifiedLaw g d p M T) := by
+    HasCondDistrib Prod.fst total (multinomialKernel (tailLaw g d p))
+      (simplifiedLaw g d p M T) := by
   have := isProbabilityMeasure_tailLaw hp hd
   have h := hasCondDistrib_multinomialMeasure (N := id) (P := multinomialMeasure M (cellLaw g d p))
     (ν := cellLaw g d p) (ρ := tailLaw g d p) (r := ⟨tailProb g d p, tailProb_mem g d p⟩) (M := M)
     measurable_id HasLaw.id fun j => by
-      rw [cellLaw_real_some, tailLaw_real_singleton hp hd, mul_div_cancel₀ _ (tailProb_pos hp hd).ne']
+      rw [cellLaw_real_some, tailLaw_real_singleton hp hd,
+        mul_div_cancel₀ _ (tailProb_pos hp hd).ne']
   refine ⟨(measurable_total.prodMk measurable_fst).aemeasurable, ?_⟩
   have h1 := h.map_eq
   have e1 : (simplifiedLaw g d p M T).map (fun y => (total y, y.1)) =
@@ -175,11 +184,12 @@ theorem hasCondDistrib_fst (hp : (0 : ℝ) < p) (hd : d ≤ g) (M T : ℕ) :
   rw [e1, e2, countLaw, Measure.map_map (measurable_of_countable _) measurable_comp_some]
   exact h1
 
-/-- **Section 2** (`s2:cond`), for any `s` and `k`. Sufficiency of `(x, z)`: given `(x, z)`, the law of
-`(w, z)` depends neither on `M` nor on `T`. -/
+/-- **Section 2** (`s2:cond`), for any `s` and `k`. Sufficiency of `(x, z)`: given `(x, z)`, the law
+of `(w, z)` depends neither on `M` nor on `T`. -/
 theorem hasCondDistrib_simplifiedLaw (hp : (0 : ℝ) < p) (hd : d ≤ g) (M T : ℕ) :
     HasCondDistrib id (fun y => (total y, y.2))
-      (multinomialKernel (tailLaw g d p) ∥ₖ (Kernel.id : Kernel ℕ ℕ)) (simplifiedLaw g d p M T) := by
+      (multinomialKernel (tailLaw g d p) ∥ₖ (Kernel.id : Kernel ℕ ℕ))
+        (simplifiedLaw g d p M T) := by
   have := isProbabilityMeasure_tailLaw hp hd
   exact (hasCondDistrib_fst hp hd M T).prodMk_of_indepFun measurable_total measurable_fst
     measurable_snd ((indepFun_simplifiedLaw M T).comp (φ := fun w => (∑ j, w j, w))
@@ -204,7 +214,8 @@ theorem hasCondDistrib_total (M T : ℕ) :
     measureReal_def (Measure.dirac x), Measure.dirac_apply' _ (measurableSet_singleton _)]
   by_cases hx : x = x'
   · subst hx
-    simp only [Set.mem_singleton_iff, Set.indicator_of_mem, Pi.one_apply, ENNReal.toReal_one, one_mul]
+    simp only [Set.mem_singleton_iff, Set.indicator_of_mem, Pi.one_apply, ENNReal.toReal_one,
+      one_mul]
     have h4 : Bin(T, p).real {z} = (simplifiedLaw g d p M T).real (Prod.snd ⁻¹' {z}) := h3.symm
     rw [h4]
     simp only [measureReal_def]
@@ -235,16 +246,20 @@ lemma memLp_simplifiedLaw (M T : ℕ) (f : (Finset.Icc d g → ℕ) × ℕ → �
     exact ⟨fun j => (Finset.single_le_sum (f := y.1) (fun _ _ => Nat.zero_le _)
       (Finset.mem_univ j)).trans h1, h2⟩
 
-/-- **Section 2** (`s2:unique`), for any `s` and `k`, and without the equation for `n = 0`. An unbiased
-estimator `φ(x)` of `n` based on a binomial variable `x` of law `Bin(n, r)`, for all
+/-- **Section 2** (`s2:unique`), for any `s` and `k`, and without the equation for `n = 0`. An
+unbiased estimator `φ(x)` of `n` based on a binomial variable `x` of law `Bin(n, r)`, for all
 `n ≥ 1`, has at each `n` a variance no smaller than that of `x / r`, if `φ(0) = 0` (the equation for
 `n = 0`) or `n ≠ 1`. If `φ(0) = 0`, then `φ(x) = x / r`; otherwise `φ(x) - x / r` is a multiple of
-`(-(1 - r) / r) ^ x`, which is uncorrelated with `x` for `n ≥ 2`. -/
+`(-(1 - r) / r) ^ x`, which is uncorrelated with `x` for `n ≥ 2`.
+
+The case `φ(0) = 0` is the paper's argument. Departure from the paper: the case `φ(0) ≠ 0` is not
+in the paper, whose argument needs the equation for `n = 0`. -/
 theorem variance_binomial_le {r : I} (hr : (0 : ℝ) < r) {φ : ℕ → ℝ}
     (h : ∀ n : ℕ, 1 ≤ n → ∫ x, φ x ∂Bin(n, r) = n) {n : ℕ} (hn : φ 0 = 0 ∨ n ≠ 1) :
     Var[fun x : ℕ => (x : ℝ) / r; Bin(n, r)] ≤ Var[φ; Bin(n, r)] := by
   have hL (m : ℕ) (f : ℕ → ℝ) : MemLp f 2 Bin(m, r) :=
-    memLp_two_of_ae_mem_finite (Set.finite_Iic m) (ae_le_of_hasLaw_binomial (HasLaw.id (μ := Bin(m, r)))) f
+    memLp_two_of_ae_mem_finite (Set.finite_Iic m)
+      (ae_le_of_hasLaw_binomial (HasLaw.id (μ := Bin(m, r)))) f
   have hmean (m : ℕ) : ∫ x : ℕ, (x : ℝ) ∂Bin(m, r) = m * r := by
     have h1 : HasLaw (fun x : ℕ => (x : ℝ)) Bin(ℝ, m, r) Bin(m, r) :=
       hasLaw_map (X := (Nat.cast : ℕ → ℝ)) (P := Bin(m, r)) (by fun_prop)
@@ -282,25 +297,28 @@ theorem variance_binomial_le {r : I} (hr : (0 : ℝ) < r) {φ : ℕ → ℝ}
 
 /-- The estimator based on `x` that Blackwell's theorem gives for an estimator `f(w, z)`: first
 `E(f(w, z) | x, z)`, then `E(· | x)`. -/
-noncomputable def improve (g d : ℕ) (p : I) (T : ℕ) (f : (Finset.Icc d g → ℕ) × ℕ → ℝ) (x : ℕ) : ℝ :=
+noncomputable def improve (g d : ℕ) (p : I) (T : ℕ) (f : (Finset.Icc d g → ℕ) × ℕ → ℝ)
+    (x : ℕ) : ℝ :=
   ∫ u, (∫ y, f y ∂(multinomialKernel (tailLaw g d p) ∥ₖ (Kernel.id : Kernel ℕ ℕ)) u)
     ∂(Kernel.id ×ₖ Kernel.const ℕ Bin(T, p) : Kernel ℕ (ℕ × ℕ)) x
 
-/-- **Section 2** (`s2:blackwell`), for any `s` and `k`. Blackwell's method, applied to `(x, z)` and then
-to `x`: `improve g d p T f` has the expectation of `f` for all `M`. -/
+/-- **Section 2** (`s2:blackwell`), for any `s` and `k`. Blackwell's method, applied to `(x, z)` and
+then to `x`: `improve g d p T f` has the expectation of `f` for all `M`. -/
 theorem integral_improve (hp : (0 : ℝ) < p) (hd : d ≤ g) (M T : ℕ)
     (f : (Finset.Icc d g → ℕ) × ℕ → ℝ) :
-    ∫ y, improve g d p T f (total y) ∂simplifiedLaw g d p M T = ∫ y, f y ∂simplifiedLaw g d p M T := by
+    ∫ y, improve g d p T f (total y) ∂simplifiedLaw g d p M T =
+      ∫ y, f y ∂simplifiedLaw g d p M T := by
   have := isProbabilityMeasure_tailLaw hp hd
   refine (External.Blackwell1947.integral_condExp_eq measurable_total (hasCondDistrib_total M T)
     (measurable_of_countable _).stronglyMeasurable
     ((memLp_simplifiedLaw M T _).integrable one_le_two)).trans ?_
-  exact External.Blackwell1947.integral_condExp_eq (D := id) (measurable_total.prodMk measurable_snd)
+  exact External.Blackwell1947.integral_condExp_eq (D := id)
+    (measurable_total.prodMk measurable_snd)
     (hasCondDistrib_simplifiedLaw hp hd M T) (measurable_of_countable _).stronglyMeasurable
     ((memLp_simplifiedLaw M T _).integrable one_le_two)
 
-/-- **Section 2** (`s2:blackwell`), for any `s` and `k`. The variance of `improve g d p T f` is no larger
-than that of `f`. -/
+/-- **Section 2** (`s2:blackwell`), for any `s` and `k`. The variance of `improve g d p T f` is no
+larger than that of `f`. -/
 theorem variance_improve_le (hp : (0 : ℝ) < p) (hd : d ≤ g) (M T : ℕ)
     (f : (Finset.Icc d g → ℕ) × ℕ → ℝ) :
     Var[fun y => improve g d p T f (total y); simplifiedLaw g d p M T] ≤
@@ -308,13 +326,14 @@ theorem variance_improve_le (hp : (0 : ℝ) < p) (hd : d ≤ g) (M T : ℕ)
   have := isProbabilityMeasure_tailLaw hp hd
   refine (External.Blackwell1947.variance_condExp_le measurable_total (hasCondDistrib_total M T)
     (measurable_of_countable _).stronglyMeasurable (memLp_simplifiedLaw M T _)).trans ?_
-  exact External.Blackwell1947.variance_condExp_le (D := id) (measurable_total.prodMk measurable_snd)
+  exact External.Blackwell1947.variance_condExp_le (D := id)
+    (measurable_total.prodMk measurable_snd)
     (hasCondDistrib_simplifiedLaw hp hd M T) (measurable_of_countable _).stronglyMeasurable
     (memLp_simplifiedLaw M T _)
 
-/-- **Minimum variance.** Let `f(w, z)` be unbiased for `M` for all `M ≥ 1`, at a given `T`. Its variance
-is no smaller than that of `x / π` at each `M`, if `f(w, z)` is also unbiased for `M = 0`, or if
-`M ≠ 1`. -/
+/-- **Minimum variance.** Let `f(w, z)` be unbiased for `M` for all `M ≥ 1`, at a given `T`. Its
+variance is no smaller than that of `x / π` at each `M`, if `f(w, z)` is also unbiased for `M = 0`,
+or if `M ≠ 1`. -/
 theorem variance_le_of_unbiased (hp : (0 : ℝ) < p) (hd : d ≤ g) {T : ℕ}
     {f : (Finset.Icc d g → ℕ) × ℕ → ℝ}
     (hf : ∀ M : ℕ, 1 ≤ M → ∫ y, f y ∂simplifiedLaw g d p M T = M) {M : ℕ}
@@ -332,7 +351,8 @@ theorem variance_le_of_unbiased (hp : (0 : ℝ) < p) (hd : d ≤ g) {T : ℕ}
     rfl
   refine le_trans ?_ (variance_improve_le hp hd M T f)
   rw [hvar M (improve g d p T f), hvar M fun x => (x : ℝ) / tailProb g d p]
-  refine variance_binomial_le (r := r) (tailProb_pos hp hd) (fun n hn => ?_) (hM.imp_left fun h => ?_)
+  refine variance_binomial_le (r := r) (tailProb_pos hp hd) (fun n hn => ?_)
+    (hM.imp_left fun h => ?_)
   · rw [← hint, integral_improve hp hd, hf n hn]
   · rw [← integral_improve hp hd, hint, binomial_zero, integral_dirac] at h
     exact h
