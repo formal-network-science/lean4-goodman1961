@@ -1,0 +1,162 @@
+# label	environment	proved	cited statements
+# The paper numbers its three theorems and one equation, and states its other claims in running text,
+# so every row is written by hand from the printed paper. The labels thm:1, thm:2, thm:3 and eq:1 are
+# the paper's numbers; the others name a claim by its section (s<k>:<name>). Each label is in the
+# docstrings of its Lean results.
+# proved is 1 when the paper derives the claim from others, or names its source; the row then lists
+# them. It is 0 when the paper states the claim without an argument, or says that its proof is similar
+# to an earlier one and leaves it out (most of Sections 3 and 4).
+# Environments: `cited` is a result that the paper takes from its references; `correction` is a claim
+# that is false as printed, or a Lean result that shows where it fails or where it holds.
+blackwell1947:sufficient	cited	0	
+hodgesLehmann1950:convex	cited	0	
+s1:binomial	claim	0	
+s1:ratio	claim	0	
+s1:ratio-limit	claim	1	s1:ratio
+s1:mutual	claim	0	
+s1:twice	claim	1	s2:compare
+s2:members	claim	0	
+s2:y	claim	1	s2:members
+s2:counts	claim	0	
+s2:y2	claim	1	
+s2:y1	claim	0	
+s2:Ey	claim	1	s2:counts,s2:y1,s2:y2
+s2:x	claim	0	
+s2:zero	claim	1	s2:counts
+s2:zero-limit	claim	0	
+s2:linear	claim	1	s2:y1,s2:y2
+s2:trinomial	claim	0	
+s2:moments	claim	1	s2:trinomial
+s2:varA	claim	1	s2:moments
+s2:minA	claim	1	s2:varA
+s2:Mhat	claim	1	s2:counts,s2:minA
+s2:A-q	claim	1	s2:counts,s2:y
+s2:mvu-w	claim	1	thm:1
+thm:1	theorem	1	s2:joint,s2:Pr-x,s2:cond,eq:1,s2:blackwell,s2:x,s2:unique
+thm:1-false	correction	0	
+thm:1-nonempty	correction	0	
+s2:n	claim	1	s2:members,s2:y
+s2:joint	claim	1	s2:trinomial,s2:counts
+s2:Pr-x	claim	1	s2:x
+s2:cond	claim	1	s2:joint,s2:Pr-x
+eq:1	equation	0	
+s2:blackwell	claim	1	eq:1,blackwell1947:sufficient
+s2:unique	claim	1	s2:x
+s2:unique-xz	correction	0	
+s2:unique-xz-false	correction	0	
+s2:N-known	claim	1	s2:members,eq:1
+s2:N-known-sufficient	claim	1	s2:cond
+s2:z	claim	1	s2:members
+s2:E	claim	1	s2:Mhat,s2:z
+s2:average	claim	1	s2:x,s2:z,eq:1
+s2:G	claim	1	s2:average
+s2:plugin	claim	0	
+s2:varhat	claim	1	s2:x,s2:Mhat,s2:z
+s2:quartic	claim	0	
+s2:interview	claim	1	s2:n
+s2:sum-b	claim	0	
+thm:2	theorem	1	s2:interview,s2:sum-b,hodgesLehmann1950:convex
+s2:attained	claim	1	thm:2,s2:interview
+s2:invert	claim	0	
+s2:zero-data	claim	0	
+s2:Mstar	claim	0	
+s2:Mstar-mvu	claim	1	s2:blackwell,s2:unique
+s2:compare	claim	1	thm:2,s2:Mhat,s2:Mstar
+s2:wdot	claim	0	
+s2:Mdot	claim	0	
+s2:bar	claim	0	
+s2:bar-unbiased	claim	1	s2:bar,s2:Mdot
+s2:bar-moments	claim	0	
+s2:bar-variance	claim	1	s2:bar-moments,s2:Mdot
+s2:bar-equal	claim	0	
+s2:bar-1111	claim	1	s2:bar-variance
+s2:bar-large	claim	1	s2:bar-variance
+s2:bar-le	claim	1	s2:bar-variance
+s2:Mij	claim	0	
+s3:x	claim	0	
+s3:Mhat	claim	0	
+s3:mvu	correction	1	s2:joint,s2:Pr-x,s2:cond,eq:1,s2:blackwell,s2:unique
+s3:var-mvu	correction	1	s2:joint,s2:Pr-x,s2:cond,eq:1,s2:blackwell,s2:unique
+s3:N-known	claim	0	
+s3:N-known-mvu	claim	0	
+s3:interview	claim	0	
+s3:max	claim	1	s3:interview,hodgesLehmann1950:convex
+s3:invert	claim	0	
+s3:P	claim	0	
+s3:Mstar	claim	0	
+s3:Mstar-mvu	claim	1	s2:blackwell,s2:unique
+s3:compare	claim	1	s3:Mhat,s3:P,s3:Mstar
+s3:other-t	claim	0	
+s3:closed	claim	0	
+s3:direction	claim	0	
+s4:cliques	claim	0	
+s4:observed	claim	0	
+s4:x	claim	0	
+s4:unbiased	claim	1	s4:x
+s4:var	claim	1	s4:x
+s4:varhat	claim	1	s4:unbiased,s4:var
+s4:mvu	correction	1	s2:joint,s2:Pr-x,s2:cond,eq:1,s2:blackwell,s2:unique
+s4:mvu-cartesian	correction	0	
+s4:mvu-false	correction	0	
+s4:mvu-nonempty	correction	0	
+s4:var-mvu	correction	1	s4:mvu,s4:var
+s4:N-known	claim	0	
+s4:N-known-mvu	claim	0	
+s4:interview	claim	0	
+s4:sum-b	claim	0	
+s4:sum-ib	claim	0	
+thm:3	theorem	1	s4:interview,s4:sum-b,s4:sum-ib,hodgesLehmann1950:convex,s4:attained
+s4:attained	claim	0	
+s4:invert	claim	0	
+s4:fraction	claim	0	
+s4:detect-first	claim	0	
+s4:detect	claim	1	
+s4:w	claim	0	
+s4:Mstar	claim	1	s4:w
+s4:Mstar-mvu	claim	1	s2:blackwell,s2:unique
+s4:exponents	claim	1	s4:var
+s4:difference	claim	1	s4:Mstar,s4:exponents
+s4:s1-inequality	claim	1	
+s4:s1	claim	1	s4:difference,s4:s1-inequality
+s4:negative	claim	1	s4:difference
+s4:t-le-s	claim	0	
+s4:two-stage	claim	0	
+s4:ranked	claim	0	
+s4:g-eq	claim	1	
+s4:g-bound	claim	0	
+s4:g-bound-not-attained	claim	0	
+s4:g-one	claim	1	s4:g-bound,s4:g-eq
+s4:g-est	claim	0	
+s4:other	claim	0	
+s4:other-overlap	claim	0	
+s4:other-d	claim	0	
+s4:other-members	claim	0	
+s5:model	claim	0	
+s5:cliques	claim	0	
+s5:clique-members	claim	0	
+s5:circles	claim	0	
+s5:circle-members	claim	0	
+s5:limits	claim	1	s5:cliques,s5:circles
+s5:bound	claim	0	
+s5:bound-limit	claim	1	s5:bound
+s5:b1	claim	0	
+s5:prop1	claim	1	s4:interview,s5:b1
+s5:prop1-limit	claim	1	s5:prop1
+s5:prop	claim	0	
+s5:sum-profile	claim	0	
+s5:Pr	claim	0	
+s5:Pr-2-3	claim	0	
+s5:Pr-limit-form	claim	0	
+s5:Pr-limit	claim	0	
+s5:conv-b	claim	0	
+s5:conv-mean	claim	0	
+s5:conv-prop	claim	0	
+s5:Is-sum	claim	0	
+s5:Is-1-2	claim	1	s5:Is-sum,s5:Pr-limit-form
+s5:Is-bound	claim	1	thm:3,s5:conv-prop
+s5:Is-induction	claim	0	
+s6:y	claim	0	
+s6:binomial-y	claim	1	s2:y
+s6:means	claim	0	
+s6:limits	claim	0	
+s6:limits-explicit	claim	0	

@@ -1,0 +1,20 @@
+# label	±other	reason
+*	+s5:model	the law of the random choices, which Section 5 describes in words and uses throughout
+*	+s4:var	the variance of the estimator for any s and k: the paper states it again in each of Sections 2, 3 and 4, and leaves the proofs of Sections 3 and 4 out as similar
+*	+s4:sum-b	that the proportions of the influence scores sum to one, for any s and k: the paper states it again in each of Sections 2, 3 and 4
+thm:1	+s4:mvu	the argument of Theorem 1 is carried out once, for any s and k ("By the same method of proof as for Theorem 1", p. 161), and Theorem 1 is its case s = k = 1
+thm:1	+s4:mvu-cartesian	as for s4:mvu, for the statement under the premise of the paper that the parameters range through a Cartesian product
+s2:cond	+eq:1	the conditional distribution divides the joint distribution by that of (x, z), which is the product (1); the paper displays (1) after it
+s2:blackwell	+s2:joint	the general form starts from the whole simplified set of data, so it includes the step from (w, z) to the sufficient (x, z), which the paper leaves to the reader
+s2:blackwell	+s2:cond	as for s2:joint: the sufficiency of (x, z)
+s2:blackwell	+s2:Pr-x	as for s2:joint: the distribution of x
+s2:N-known	+s2:Pr-x	the example that shows that x is not sufficient computes with the distribution of x; the paper gives the reason, 2M + T = N, and no computation
+s2:N-known	+s2:counts	the notation x = w_1 + w_2
+s2:interview	+s4:interview	the formula for any s and k, of which the paper states the case s = k = 1 first
+s2:Mstar-mvu	+s2:joint	the argument "similar to that used in the proof for Theorem 1" (p. 155) starts from the joint distribution of the data, as that proof does
+s2:Mstar-mvu	+s2:Pr-x	as for s2:joint: the distribution of the total
+s3:mvu	+s4:mvu	the case k = 1 of the statement for any s and k, whose proof the paper calls the same
+s3:var-mvu	+s4:var-mvu	the case k = 1 of the statement for any s and k, whose proof the paper calls similar
+s3:Mstar-mvu	+s4:Mstar-mvu	the case k = 1 of the statement for any s and k, whose proof the paper calls similar
+s4:Mstar-mvu	+s2:joint	as for s2:Mstar-mvu ("an argument similar to that used in the proof of Theorem 1", p. 163)
+s4:Mstar-mvu	+s2:Pr-x	as for s2:joint: the distribution of the total

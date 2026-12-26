@@ -755,7 +755,7 @@ private lemma choose_div_choose {n k i : ℕ} (h : k + i ≤ n) :
   push_cast
   linear_combination (i ! : ℝ) * h5
 
-/-- **Section 5** (`s5:Pr-2`, `s5:Pr-3`). The formulas for `s = 2` and `s = 3`, with the descending factorials
+/-- **Section 5** (`s5:Pr-2-3`). The formulas for `s = 2` and `s = 3`, with the descending factorials
 `x ^ [i] = x! / (x - i)!`, for `N` large enough for them to have a meaning. -/
 theorem Prk_two_three (N k i₁ i₂ i₃ : ℕ) (hN : 2 + k + i₁ + i₂ ≤ N) :
     Prk N k 2 ![i₁, i₂] = Prk N k 1 ![i₁] * (N - 1 - i₁).choose i₂ *

@@ -379,9 +379,10 @@ theorem circular_isGreatest (hs : 1 ≤ s) {N : ℕ} (hN : s < N) (p : I) :
   have hval (Q : Population (Fin N) 1) (hQ : Q.influenceProportion s s = 1) :
       ∫ S, ((Q.interviewed S s).ncard : ℝ) ∂setBer(Set.univ, p) =
         N * (1 - (1 - (p : ℝ)) ^ (s + 1)) := by
-    have := integral_interviewed_eq_of_influenceProportion (p := p) (s := s) Q
-      (by rwa [geomSum_one_right])
-    rwa [geomSum_one_right, Fintype.card_fin] at this
+    have : NeZero N := ⟨by omega⟩
+    have hs' : s ∈ Finset.range (Fintype.card (Fin N)) := by simpa using hN
+    rw [(circular_integral_interviewed Q s).1, Finset.sum_eq_single_of_mem s hs' fun i hi his => by
+      rw [influenceProportion_eq_zero_of_eq_one Q hQ hs' hi his, mul_zero], hQ, mul_one, Fintype.card_fin]
   have hex : ∃ Q : Population (Fin N) 1, IsCircular Q (N - 1) Finset.univ := by
     obtain ⟨n, rfl⟩ : ∃ n, N = n + 1 := ⟨N - 1, by omega⟩
     exact ⟨circle n (by omega), isCircular_circle n (by omega)⟩
@@ -389,8 +390,14 @@ theorem circular_isGreatest (hs : 1 ≤ s) {N : ℕ} (hN : s < N) (p : I) :
   · obtain ⟨Q, hQ⟩ := hex
     exact ⟨Q, (hval Q (hcirc Q hQ)).symm⟩
   · rintro _ ⟨Q, rfl⟩
-    have := integral_interviewed_le (p := p) Q s
-    rwa [geomSum_one_right, Fintype.card_fin] at this
+    have : NeZero N := ⟨by omega⟩
+    obtain ⟨-, h1, h2, h3⟩ := circular_integral_interviewed (p := p) Q s
+    have h4 := pow_le_sum_pow_mul (fun i _ => influenceProportion_nonneg Q s i) h2 h3 p
+    rw [h1, Fintype.card_fin] at *
+    refine mul_le_mul_of_nonneg_left (sub_le_sub_left ?_ 1) (Nat.cast_nonneg N)
+    simp_rw [pow_succ', mul_assoc]
+    rw [← Finset.mul_sum]
+    exact mul_le_mul_of_nonneg_left h4 (sub_nonneg.2 p.2.2)
 
 /-- **Section 3** (`s3:invert`). The value of `p` for which the maximum expected proportion of the
 population interviewed is `f`: `p = 1 - (1 - f) ^ (1 / (s + 1))`. -/
@@ -479,7 +486,7 @@ theorem circular_compare (hp0 : (0 : ℝ) < p) (hp1 : (p' : ℝ) < 1) (hs : 1 �
     rw [← tailProb_eq_one_sub_missProb hs]
     exact tailProb_pos hp'0 (by omega)
   have hM0 : (0 : ℝ) < P.numRelationships s (s + 1) := by exact_mod_cast hM
-  rw [variance_Mhat P hp0 hs, (integral_variance_Mstar P hp'0 hs).2, ← h]
+  rw [(circular_Mhat P hp0 hs).2.1, (circular_Mstar P hp'0 hs).2.2.2, ← h]
   set M : ℝ := (P.numRelationships s (s + 1) : ℝ)
   set R := missProb s 1 p'
   have hs0 : (0 : ℝ) < s := by exact_mod_cast hs

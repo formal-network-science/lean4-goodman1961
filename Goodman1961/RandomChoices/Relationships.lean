@@ -76,8 +76,9 @@ private lemma ncard_all (i : V) (k : ℕ) :
   rw [Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ] at h
   simpa using h
 
-/-- The naming at random is a probability on the populations as soon as there are `k` other individuals
-to name. Under it the individuals name independently, each a set of `k` others chosen uniformly. -/
+/-- **Section 5** (`s5:model`). The naming at random is a probability on the populations as soon as
+there are `k` other individuals to name. Under it the individuals name independently, each a set of
+`k` others chosen uniformly. -/
 theorem randomChoices_apply (hk : k < Fintype.card V) :
     IsProbabilityMeasure (randomChoices V k) ∧
       ∀ B : V → Set (Finset V), (randomChoices V k).real {P | ∀ i, P.names i ∈ B i} =

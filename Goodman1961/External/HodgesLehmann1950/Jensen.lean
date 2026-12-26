@@ -19,15 +19,15 @@ namespace External.HodgesLehmann1950
 
 variable {ι : Type*} {t : Finset ι} {b x : ι → ℝ}
 
-/-- The value of a convex function at the mean of a finite distribution, with the probabilities `b i` and
-the values `x i`, is at most the mean of its values. The proof is Mathlib's proof of Jensen's
+/-- **Hodges and Lehmann, p. 186** (`hodgesLehmann1950:convex`). The value of a convex function at the
+mean of a finite distribution, with the probabilities `b i` and the values `x i`, is at most the mean of its values. The proof is Mathlib's proof of Jensen's
 inequality, by induction on the number of values. -/
 theorem map_mean_le_mean_map {D : Set ℝ} {φ : ℝ → ℝ} (hφ : ConvexOn ℝ D φ)
     (hb : ∀ i ∈ t, 0 ≤ b i) (h1 : ∑ i ∈ t, b i = 1) (hx : ∀ i ∈ t, x i ∈ D) :
     φ (∑ i ∈ t, b i * x i) ≤ ∑ i ∈ t, b i * φ (x i) := by
   simpa only [smul_eq_mul] using hφ.map_sum_le hb h1 hx
 
-/-- The case `φ(x) = -log x`: the mean of the logarithms is at most the logarithm of the mean. -/
+/-- **Hodges and Lehmann, p. 186** (`hodgesLehmann1950:convex`). The case `φ(x) = -log x`: the mean of the logarithms is at most the logarithm of the mean. -/
 theorem mean_log_le_log_mean (hb : ∀ i ∈ t, 0 ≤ b i) (h1 : ∑ i ∈ t, b i = 1)
     (hx : ∀ i ∈ t, 0 < x i) : ∑ i ∈ t, b i * Real.log (x i) ≤ Real.log (∑ i ∈ t, b i * x i) := by
   have h := map_mean_le_mean_map (φ := -Real.log) strictConcaveOn_log_Ioi.concaveOn.neg hb h1 hx

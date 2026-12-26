@@ -113,7 +113,20 @@ theorem one_stage_influenceProportion [Nonempty V] :
   rw [← Nat.cast_sum, h2] at h3
   exact mul_left_cancel₀ hN (h3.symm.trans (mul_one _).symm)
 
-private lemma geomSum_one_one : geomSum 1 1 = 1 := by simp [geomSum]
+/-- **Theorem 2** (`thm:2`), the bound for the population of the individuals of any finite type. -/
+theorem one_stage_integral_interviewed_le :
+    ∫ S, ((P.interviewed S 1).ncard : ℝ) ∂setBer(Set.univ, p) ≤
+      Fintype.card V * (1 - (1 - (p : ℝ)) ^ 2) := by
+  rcases isEmpty_or_nonempty V with hV | hV
+  · simp [Set.eq_empty_of_isEmpty]
+  obtain ⟨-, h1, h2⟩ := one_stage_influenceProportion P
+  have h := pow_le_sum_pow_mul (c := 1) (fun i _ => influenceProportion_nonneg P 1 i) h1
+    (by rw [h2, Nat.cast_one]) p
+  rw [pow_one] at h
+  rw [(one_stage_integral_interviewed P).2.2.2.2]
+  refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)
+  have := mul_le_mul_of_nonneg_left h (sub_nonneg.2 p.2.2)
+  linarith
 
 /-- **Theorem 2** (`thm:2`). For all `N > 1`, the expected number of individuals interviewed is not
 greater than `N p (2 - p) = N (1 - (1 - p) ^ 2)`. -/
@@ -122,8 +135,8 @@ theorem theorem2 {N : ℕ} (P : Population (Fin N) 1) (p : I) :
       (N : ℝ) * p * (2 - p) = N * (1 - (1 - (p : ℝ)) ^ 2) := by
   have h : (N : ℝ) * p * (2 - p) = N * (1 - (1 - (p : ℝ)) ^ 2) := by ring
   refine ⟨?_, h⟩
-  have h1 := integral_interviewed_le (p := p) P 1
-  rw [geomSum_one_one, Fintype.card_fin] at h1
+  have h1 := one_stage_integral_interviewed_le (p := p) P
+  rw [Fintype.card_fin] at h1
   rw [h]
   exact h1
 
@@ -138,12 +151,13 @@ theorem theorem2_attained {N : ℕ} (hN : 1 < N) (p : I) :
     (∃ P : Population (Fin N) 1, ∀ i, #(Finset.univ.filter fun j => i ∈ P.names j) = 1) ∧
     IsGreatest {e : ℝ | ∃ P : Population (Fin N) 1,
         e = ∫ S, ((P.interviewed S 1).ncard : ℝ) ∂setBer(Set.univ, p)} (N * p * (2 - p)) := by
-  have h (p : I) : (N : ℝ) * p * (2 - p) = N * (1 - (1 - (p : ℝ)) ^ (1 + 1)) := by ring
   have h1 (P : Population (Fin N) 1) (hP : P.influenceProportion 1 1 = 1) :
       ∫ S, ((P.interviewed S 1).ncard : ℝ) ∂setBer(Set.univ, p) = N * p * (2 - p) := by
-    have h1 := integral_interviewed_eq_of_influenceProportion (p := p) (s := 1) P
-      (by rwa [geomSum_one_one])
-    rwa [geomSum_one_one, Fintype.card_fin, ← h] at h1
+    have : NeZero N := ⟨by omega⟩
+    have h1 : 1 ∈ Finset.range (Fintype.card (Fin N)) := by simpa using hN
+    rw [(one_stage_integral_interviewed P).2.2.2.2, Finset.sum_eq_single_of_mem 1 h1 fun i hi hi1 => by
+      rw [influenceProportion_eq_zero_of_eq_one P hP h1 hi hi1, mul_zero], hP, Fintype.card_fin]
+    ring
   have h2 (P : Population (Fin N) 1) (hP : ∀ i, #(Finset.univ.filter fun j => i ∈ P.names j) = 1) :
       P.influenceProportion 1 1 = 1 := by
     have : NeZero N := ⟨by omega⟩
@@ -258,9 +272,7 @@ theorem no_stage_minimum_variance {f : I} (hf : (0 : ℝ) < f) {φ : ℕ → ℝ
 
 private lemma variance_Mhat_fraction {f : I} (hp0 : (0 : ℝ) < p) (hf : (f : ℝ) = 1 - (1 - (p : ℝ)) ^ 2) :
     Var[Mhat p P; setBer(Set.univ, p)] = P.numRelationships 1 2 * (1 - f) / f := by
-  have h := variance_Mhat P hp0 le_rfl
-  rw [show 1 - (1 - (p : ℝ)) ^ (1 + 1) = p * (2 - p) by ring] at h
-  refine Eq.trans h ?_
+  refine (variance_x₁₁ P hp0).trans ?_
   rw [hf]; ring_nf
 
 /-- **Section 2** (`s2:compare`). Let the sample without stages have the sampling fraction
@@ -288,10 +300,8 @@ theorem compare_with_no_stage {f : I} (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1
   have h2 := (no_stage_estimator P hf0).2.2.2
   rw [h1, h2]
   refine ⟨(integral_sample_size P).2.1, ?_, rfl, ?_, fun hM => ?_⟩
-  · have h3 := integral_interviewed_le (p := p) P 1
-    rw [geomSum_one_one] at h3
-    rw [(integral_sample_size P).2.1, hf]
-    exact h3
+  · rw [(integral_sample_size P).2.1, hf]
+    exact one_stage_integral_interviewed_le P
   · field_simp; ring
   · have hM' : (0 : ℝ) < P.numRelationships 1 2 := by exact_mod_cast hM
     have hf2 : 1 - (f : ℝ) ^ 2 = (1 - f) * (1 + f) := by ring
@@ -310,19 +320,21 @@ theorem two_mul_variance_le {f : I} (hp0 : (0 : ℝ) < p) (hf : (f : ℝ) = 1 - 
         Var[fun S => (P.observed 1 2 0 S 2 : ℝ) / f ^ 2; setBer(Set.univ, f)]) := by
   have hf0 : (0 : ℝ) < f := by rw [hf]; nlinarith [p.2.2]
   have hf1 : (0 : ℝ) ≤ 1 - f := sub_nonneg.2 f.2.2
-  rw [variance_Mhat_fraction P hp0 hf, (no_stage_estimator P hf0).2.2.2]
-  have key : (P.numRelationships 1 2 : ℝ) * (1 - f ^ 2) / f ^ 2 -
-      P.numRelationships 1 2 * (1 - f) / f = P.numRelationships 1 2 * (1 - f) / f ^ 2 := by
-    field_simp; ring
-  refine ⟨?_, fun h1 hM => ?_⟩
-  · rw [← sub_nonneg]
-    have : (P.numRelationships 1 2 : ℝ) * (1 - f ^ 2) / f ^ 2 -
-        2 * (P.numRelationships 1 2 * (1 - f) / f) =
-        P.numRelationships 1 2 * (1 - f) * (1 - f) / f ^ 2 := by
-      field_simp; ring
-    rw [this]; positivity
-  · have hM' : (0 : ℝ) < P.numRelationships 1 2 := by exact_mod_cast hM
-    have : (0 : ℝ) < 1 - f := by linarith
-    rw [← sub_pos, key]; positivity
+  -- For `p = 1` both variances are zero.
+  rcases p.2.2.lt_or_eq with hp1 | hp1
+  swap
+  · have h1 : (f : ℝ) = 1 := by rw [hf, hp1]; norm_num
+    refine ⟨?_, fun h => absurd h1 h.ne⟩
+    rw [variance_Mhat_fraction P hp0 hf, h1]
+    simp [variance_nonneg]
+  obtain ⟨-, -, hv, hd, -⟩ := compare_with_no_stage P hp0 hp1 hf
+  have hle : (P.numRelationships 1 2 : ℝ) * (1 - f) / f ≤ P.numRelationships 1 2 * (1 - f) / f ^ 2 :=
+    div_le_div_of_nonneg_left (by positivity) (by positivity)
+      (by nlinarith [f.2.2])
+  refine ⟨by linarith, fun h1 hM => ?_⟩
+  have hM' : (0 : ℝ) < P.numRelationships 1 2 := by exact_mod_cast hM
+  have h2 : (0 : ℝ) < 1 - f := by linarith
+  have h3 : 0 < (P.numRelationships 1 2 : ℝ) * (1 - f) / f ^ 2 := by positivity
+  linarith
 
 end Goodman1961

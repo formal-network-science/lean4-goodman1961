@@ -87,18 +87,24 @@ unbiased, whether or not the population size is known. -/
 theorem integral_Mhat (hp : (0 : ℝ) < p) (hs : 1 ≤ s) :
     ∫ S, (P.observedAtLeast s (s + k) s 1 S : ℝ) / (1 - (1 - (p : ℝ)) ^ (s + k)) ∂setBer(Set.univ, p) =
       P.numRelationships s (s + k) := by
-  have h := P.integral_estimator (s := s) (g := s + k) (t := s) (d := 1) p hp le_rfl (by omega)
-    (.inl le_rfl)
-  rwa [tailProb_one] at h
+  obtain ⟨-, -, -, hE⟩ := hasLaw_x (p := p) P s
+  have h0 : 0 < 1 - (1 - (p : ℝ)) ^ (s + k) := by
+    rw [← tailProb_one]; exact tailProb_pos hp (by omega)
+  rw [integral_div, hE, mul_div_cancel_right₀ _ h0.ne']
 
 /-- **Section 4** (`s4:var`). The variance of `x_{sk} / (1 - (1 - p) ^ (s + k))`. -/
 theorem variance_Mhat (hp : (0 : ℝ) < p) (hs : 1 ≤ s) :
     Var[fun S => (P.observedAtLeast s (s + k) s 1 S : ℝ) / (1 - (1 - (p : ℝ)) ^ (s + k));
         setBer(Set.univ, p)] =
       P.numRelationships s (s + k) * (1 - (p : ℝ)) ^ (s + k) / (1 - (1 - (p : ℝ)) ^ (s + k)) := by
-  have h := P.variance_estimator (s := s) (g := s + k) (t := s) (d := 1) p hp le_rfl (by omega)
-    (.inl le_rfl)
-  rwa [tailProb_one, sub_sub_cancel] at h
+  obtain ⟨r, hr, hlaw, -⟩ := hasLaw_x (p := p) P s
+  have h0 : 0 < 1 - (1 - (p : ℝ)) ^ (s + k) := by
+    rw [← tailProb_one]; exact tailProb_pos hp (by omega)
+  have h := Population.variance_natCast p hlaw
+  simp_rw [div_eq_mul_inv _ (1 - (1 - (p : ℝ)) ^ (s + k))]
+  rw [variance_mul_const, h, hr]
+  field_simp
+  ring
 
 /-- **Section 4** (`s4:varhat`). The estimator `M̂ (1 - p) ^ (s + k) / (1 - (1 - p) ^ (s + k))` of the
 variance of `M̂` is unbiased. -/

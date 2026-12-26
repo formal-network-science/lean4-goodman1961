@@ -106,7 +106,9 @@ lemma total_simplified (S : Set V) :
     total (P.simplified s g t d S) = P.observedAtLeast s g t d S :=
   Finset.sum_coe_sort (Finset.Icc d g) fun j => P.observed s g t S j
 
-/-- The counts of observed relationships have the law `countLaw`. -/
+/-- **Section 2** (`s2:trinomial`), for any `s` and `k`. The sampling scheme divides the `M` relationships
+into a multinomial, by the numbers of their individuals in the sample: the counts of observed
+relationships have the law `countLaw`. -/
 theorem hasLaw_observed (hd : 1 ≤ d) (ht : s ≤ t ∨ g ≤ d + t) :
     HasLaw (fun S (j : Finset.Icc d g) => P.observed s g t S j)
       (countLaw g d p (P.numRelationships s g)) setBer(Set.univ, p) := by
@@ -163,7 +165,8 @@ theorem indepFun_observed_sampledOutside (hd : 1 ≤ d) (ht : s ≤ t ∨ g ≤ 
   rw [← Finset.card_map (Function.Embedding.subtype _)]
   congr 1; ext A; simp [and_comm]
 
-/-- **The joint law** of the simplified set of data of a population. -/
+/-- **Section 2** (`s2:joint`), for any `s` and `k`. The joint law of the simplified set of data of a
+population is the product of a multinomial and a binomial law. -/
 theorem hasLaw_simplified (hd : 1 ≤ d) (ht : s ≤ t ∨ g ≤ d + t) :
     HasLaw (P.simplified s g t d)
       (simplifiedLaw g d p (P.numRelationships s g) (P.numOutside s g)) setBer(Set.univ, p) :=

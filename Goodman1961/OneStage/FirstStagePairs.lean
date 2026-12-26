@@ -797,7 +797,7 @@ theorem pairs_sum :
     exact_mod_cast h.symm
   exact ⟨h1, h1.trans (sum_range_eq_add _ _)⟩
 
-/-- `M̄₁₁` is determined by the data of a one stage sample. -/
+/-- **Section 2** (`s2:bar-unbiased`). `M̄₁₁` is determined by the data of a one stage sample. -/
 theorem determinedByData_Mbar : Population.DeterminedByData V 1 1 (Mbar (V := V) p) := by
   classical
   intro Q Q' S hd
@@ -836,9 +836,12 @@ theorem integral_Mbar (hp : (0 : ℝ) < p) :
   have hc := (one_sub_sq_pos hp).ne'
   simp only [Mbar]
   rw [integral_add (integrable_of_finite' _) (integrable_of_finite' _), integral_div,
-    integral_from_zero, integral_pos, ← Finset.mul_sum, mul_div_cancel_left₀ _ hc,
-    ← Finset.sum_add_distrib]
-  simp [Population.numRelationships]
+    (integral_observedPairs P).1, (integral_observedPairs P).2, mul_div_cancel_left₀ _ hc,
+    sum_pos_eq_sum_range _ _ fun j => by simp, ← Finset.sum_add_distrib, (pairs_sum P).1,
+    Nat.cast_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Population.pairsFrom, Nat.cast_sum, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun j _ => by ring
 
 /-- **Section 2** (`s2:bar-moments`). The variances of `w₁₁.₀.` and `w₁₁.₊.` and their covariance. -/
 theorem variance_observedPairs :

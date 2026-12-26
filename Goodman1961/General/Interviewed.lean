@@ -72,6 +72,10 @@ lemma sum_comp_influence (s : ℕ) (F : ℕ → ℝ) :
     nsmul_eq_mul, Population.influenceProportion]
   field_simp
 
+/-- The proportions `b_{sk}(i)` are nonnegative. -/
+lemma influenceProportion_nonneg (s i : ℕ) : 0 ≤ P.influenceProportion s i := by
+  unfold Population.influenceProportion; positivity
+
 /-- The proportions of the influence scores sum to one. -/
 private lemma sum_influenceProportion_aux [Nonempty V] (s : ℕ) :
     ∑ i ∈ Finset.range (Fintype.card V), P.influenceProportion s i = 1 := by
@@ -113,6 +117,16 @@ theorem integral_interviewed (s : ℕ) :
 theorem sum_influenceProportion [Nonempty V] (s : ℕ) :
     ∑ i ∈ Finset.range (Fintype.card V), P.influenceProportion s i = 1 :=
   sum_influenceProportion_aux P s
+
+/-- If `b_{sk}(c) = 1`, the other proportions are zero. -/
+lemma influenceProportion_eq_zero_of_eq_one [Nonempty V] {s c i : ℕ}
+    (h : P.influenceProportion s c = 1) (hc : c ∈ Finset.range (Fintype.card V))
+    (hi : i ∈ Finset.range (Fintype.card V)) (hic : i ≠ c) : P.influenceProportion s i = 0 := by
+  have h2 := Finset.sum_le_sum_of_subset_of_nonneg (s := {i, c}) (t := Finset.range (Fintype.card V))
+    (f := P.influenceProportion s) (Finset.insert_subset hi (Finset.singleton_subset_iff.2 hc))
+    fun j _ _ => influenceProportion_nonneg P s j
+  rw [Finset.sum_pair hic, h, sum_influenceProportion P s] at h2
+  exact le_antisymm (by linarith) (influenceProportion_nonneg P s i)
 
 omit [Fintype V] in
 /-- An individual names directly or indirectly, in `s` steps or less, at most `k + ⋯ + k ^ s`
@@ -162,6 +176,51 @@ theorem sum_mul_influenceProportion_le (s : ℕ) :
   rw [← sum_comp_influence P s fun i => (i : ℝ)]
   exact_mod_cast sum_influence_le P s
 
+/-- The step of the proofs of Theorems 2 and 3 that uses the convexity of `-log x`: for proportions
+`b(i)` with `∑ b(i) = 1` and `∑ i b(i) ≤ c`, `log E {(1 - p) ^ i} ≥ E {i} log (1 - p)`, so
+`∑ (1 - p) ^ i b(i) ≥ (1 - p) ^ c`. -/
+lemma pow_le_sum_pow_mul {n c : ℕ} {b : ℕ → ℝ} (hb : ∀ i ∈ Finset.range n, 0 ≤ b i)
+    (h1 : ∑ i ∈ Finset.range n, b i = 1) (hc : ∑ i ∈ Finset.range n, i * b i ≤ c) (p : I) :
+    (1 - (p : ℝ)) ^ c ≤ ∑ i ∈ Finset.range n, (1 - (p : ℝ)) ^ i * b i := by
+  rcases (sub_nonneg.2 p.2.2 : (0 : ℝ) ≤ 1 - p).eq_or_lt with hq | hq
+  · -- `p = 1`: only the terms `i = 0` count, and `b(0) = 1` if `c = 0`.
+    rw [← hq]
+    have hnn : ∀ i ∈ Finset.range n, 0 ≤ (0 : ℝ) ^ i * b i := fun i hi =>
+      mul_nonneg (pow_nonneg le_rfl i) (hb i hi)
+    rcases Nat.eq_zero_or_pos c with rfl | hc0
+    · have h0 : ∀ i ∈ Finset.range n, (i : ℝ) * b i = 0 := by
+        refine (Finset.sum_eq_zero_iff_of_nonneg fun i hi =>
+          mul_nonneg (Nat.cast_nonneg i) (hb i hi)).1 (le_antisymm (by simpa using hc) ?_)
+        exact Finset.sum_nonneg fun i hi => mul_nonneg (Nat.cast_nonneg i) (hb i hi)
+      rw [pow_zero, ← h1]
+      refine Finset.sum_le_sum fun i hi => ?_
+      rcases Nat.eq_zero_or_pos i with rfl | hi0
+      · simp
+      · rw [(mul_eq_zero.1 (h0 i hi)).resolve_left (by exact_mod_cast hi0.ne'), mul_zero]
+    · rw [zero_pow hc0.ne']
+      exact Finset.sum_nonneg hnn
+  have h2 := External.HodgesLehmann1950.mean_log_le_log_mean (x := fun i => (1 - (p : ℝ)) ^ i)
+    hb h1 fun i _ => pow_pos hq i
+  have h3 : ∑ i ∈ Finset.range n, b i * Real.log ((1 - (p : ℝ)) ^ i) =
+      (∑ i ∈ Finset.range n, i * b i) * Real.log (1 - (p : ℝ)) := by
+    rw [Finset.sum_mul]
+    exact Finset.sum_congr rfl fun i _ => by rw [Real.log_pow]; ring
+  have h4 : c * Real.log (1 - (p : ℝ)) ≤
+      (∑ i ∈ Finset.range n, i * b i) * Real.log (1 - (p : ℝ)) :=
+    mul_le_mul_of_nonpos_right hc (Real.log_nonpos hq.le (by linarith [p.2.1]))
+  -- The mean of `(1 - p) ^ i` is positive, since the proportions sum to one.
+  have hpos : 0 < ∑ i ∈ Finset.range n, b i * (1 - (p : ℝ)) ^ i := by
+    refine (Finset.sum_nonneg fun i hi => mul_nonneg (hb i hi) (pow_pos hq i).le).lt_of_ne ?_
+    intro h0
+    have h5 := (Finset.sum_eq_zero_iff_of_nonneg fun i hi =>
+      mul_nonneg (hb i hi) (pow_pos hq i).le).1 h0.symm
+    rw [Finset.sum_eq_zero fun i hi =>
+      (mul_eq_zero.1 (h5 i hi)).resolve_right (pow_pos hq i).ne'] at h1
+    exact zero_ne_one h1
+  simp_rw [mul_comm ((1 - (p : ℝ)) ^ _)]
+  rw [← Real.log_le_log_iff (pow_pos hq _) hpos, Real.log_pow]
+  exact h4.trans (h3.symm.le.trans h2)
+
 /-- **Theorem 3** (`thm:3`), the bound: the expected number of individuals interviewed is at most
 `N (1 - (1 - p) ^ (c_{sk} + 1))`, for every population. -/
 theorem integral_interviewed_le (s : ℕ) :
@@ -171,42 +230,12 @@ theorem integral_interviewed_le (s : ℕ) :
   rcases isEmpty_or_nonempty V with hV | hV
   · simp
   refine mul_le_mul_of_nonneg_left (sub_le_sub_left ?_ 1) (Nat.cast_nonneg _)
-  have hb : ∀ i ∈ Finset.range (Fintype.card V), 0 ≤ P.influenceProportion s i :=
-    fun i _ => by unfold Population.influenceProportion; positivity
-  rcases (sub_nonneg.2 p.2.2 : (0 : ℝ) ≤ 1 - p).eq_or_lt with hq | hq
-  · simp [← hq]
-  -- `log E {(1 - p) ^ i} ≥ E {i} log (1 - p) ≥ c log (1 - p)`, where `c = c_{sk}`.
-  have h1 := External.HodgesLehmann1950.mean_log_le_log_mean (x := fun i => (1 - (p : ℝ)) ^ i)
-    hb (sum_influenceProportion P s) fun i _ => pow_pos hq i
-  have h2 : ∑ i ∈ Finset.range (Fintype.card V),
-      P.influenceProportion s i * Real.log ((1 - (p : ℝ)) ^ i) =
-      (∑ i ∈ Finset.range (Fintype.card V), i * P.influenceProportion s i) *
-        Real.log (1 - (p : ℝ)) := by
-    rw [Finset.sum_mul]
-    exact Finset.sum_congr rfl fun i _ => by rw [Real.log_pow]; ring
-  have h3 : geomSum s k * Real.log (1 - (p : ℝ)) ≤
-      (∑ i ∈ Finset.range (Fintype.card V), i * P.influenceProportion s i) *
-        Real.log (1 - (p : ℝ)) :=
-    mul_le_mul_of_nonpos_right (sum_mul_influenceProportion_le P s)
-      (Real.log_nonpos hq.le (by linarith [p.2.1]))
-  -- The mean of `(1 - p) ^ i` is positive, since the probabilities sum to one.
-  have hpos : 0 < ∑ i ∈ Finset.range (Fintype.card V),
-      P.influenceProportion s i * (1 - (p : ℝ)) ^ i := by
-    refine (Finset.sum_nonneg fun i hi => mul_nonneg (hb i hi) (pow_pos hq i).le).lt_of_ne ?_
-    intro h0
-    have h4 := (Finset.sum_eq_zero_iff_of_nonneg fun i hi =>
-      mul_nonneg (hb i hi) (pow_pos hq i).le).1 h0.symm
-    have h5 := sum_influenceProportion P s
-    rw [Finset.sum_eq_zero fun i hi =>
-      (mul_eq_zero.1 (h4 i hi)).resolve_right (pow_pos hq i).ne'] at h5
-    exact zero_ne_one h5
-  have h6 : (1 - (p : ℝ)) ^ geomSum s k ≤
-      ∑ i ∈ Finset.range (Fintype.card V), P.influenceProportion s i * (1 - (p : ℝ)) ^ i := by
-    rw [← Real.log_le_log_iff (pow_pos hq _) hpos, Real.log_pow]
-    exact h3.trans (h2.symm.le.trans h1)
+  have h := pow_le_sum_pow_mul (fun i _ => influenceProportion_nonneg P s i)
+    (sum_influenceProportion P s) (sum_mul_influenceProportion_le P s) p
   calc (1 - (p : ℝ)) ^ (geomSum s k + 1) = (1 - p) * (1 - (p : ℝ)) ^ geomSum s k := pow_succ' _ _
     _ ≤ (1 - p) * ∑ i ∈ Finset.range (Fintype.card V),
-        P.influenceProportion s i * (1 - (p : ℝ)) ^ i := mul_le_mul_of_nonneg_left h6 hq.le
+        (1 - (p : ℝ)) ^ i * P.influenceProportion s i :=
+      mul_le_mul_of_nonneg_left h (sub_nonneg.2 p.2.2)
     _ = _ := by
       rw [Finset.mul_sum]
       exact Finset.sum_congr rfl fun i _ => by ring

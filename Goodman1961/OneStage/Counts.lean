@@ -39,7 +39,8 @@ noncomputable def y₂ (S : Set V) : ℕ :=
 
 end Population
 
-/-- The mutual relationships are the pairs of individuals who would name each other. -/
+/-- **Section 1** (`s1:mutual`). The mutual relationships are the pairs of individuals who would name
+each other. -/
 theorem mem_relationships_one_two {A : Finset V} :
     A ∈ P.relationships 1 2 ↔ ∃ i j, i ≠ j ∧ A = {i, j} ∧ j ∈ P.names i ∧ i ∈ P.names j := by
   have h := relationships_one_eq_cliques P
@@ -254,8 +255,11 @@ theorem integral_y_eq :
       P.numRelationships 1 2 * (2 * (p : ℝ) * (1 - p) + 2 * p ^ 2) = 2 * P.numRelationships 1 2 * p := by
   have h2 : ∫ S, (P.y₂ S : ℝ) ∂setBer(Set.univ, p) = 2 * (P.numRelationships 1 2 * p ^ 2) := by
     rw [← (hasLaw_y₂ P).2.1, integral_div]; ring
-  rw [(hasLaw_y P).2.1, (hasLaw_y₁ P).2.1, h2]
-  refine ⟨by ring, by ring, by ring⟩
+  refine ⟨?_, by rw [(hasLaw_y₁ P).2.1, h2]; ring, by ring⟩
+  rw [← integral_add (integrable_of_finite' _) (integrable_of_finite' _)]
+  refine integral_congr_ae (.of_forall fun S => ?_)
+  beta_reduce
+  rw [(counts P S).1]; push_cast; rfl
 
 /-- **Section 2** (`s2:x`). The number `x₁₁` of mutual relationships observed has a binomial distribution
 with expected value `M₁₁ (1 - q ^ 2)`, so `M̂₁₁ = x₁₁ / (1 - q ^ 2) = x₁₁ / (p (2 - p))` is an unbiased
@@ -426,28 +430,46 @@ theorem trinomial (a b : ℕ) (hab : a + b ≤ P.numRelationships 1 2) :
 omit [DecidableEq V] in
 private lemma memLp (f : Set V → ℝ) : MemLp f 2 setBer((Set.univ : Set V), p) := memLp_two_of_finite f
 
+/-- The second moments of `y₁ = w₁₁₁` and `y₂ / 2 = w₁₁₂` are those of the counts of a multinomial. -/
+private lemma covariance_observed (a b : Finset.Icc 1 2) :
+    cov[fun S => (P.observed 1 2 1 S a : ℝ), fun S => (P.observed 1 2 1 S b : ℝ);
+        setBer(Set.univ, p)] =
+      P.numRelationships 1 2 * ((if a = b then (cellLaw 2 1 p).real {some a} else 0) -
+        (cellLaw 2 1 p).real {some a} * (cellLaw 2 1 p).real {some b}) := by
+  have h := P.hasLaw_observed (s := 1) (g := 2) (t := 1) (d := 1) p le_rfl (Or.inl le_rfl)
+  have h1 := covariance_map_fun (μ := setBer((Set.univ : Set V), p))
+    (Z := fun S (j : Finset.Icc 1 2) => P.observed 1 2 1 S j) (X := fun w => (w a : ℝ))
+    (Y := fun w => (w b : ℝ)) (measurable_of_countable _).aestronglyMeasurable
+    (measurable_of_countable _).aestronglyMeasurable h.aemeasurable
+  rw [← h1, h.map_eq, countLaw, covariance_map_fun (measurable_of_countable _).aestronglyMeasurable
+    (measurable_of_countable _).aestronglyMeasurable measurable_comp_some.aemeasurable,
+    covariance_multinomialMeasure]
+  simp only [Option.some_inj]
+
+private lemma cellLaw_two (p : I) : (cellLaw 2 1 p).real {some ⟨1, by simp⟩} = 2 * p * (1 - p) ∧
+    (cellLaw 2 1 p).real {some ⟨2, by simp⟩} = (p : ℝ) ^ 2 := by
+  constructor <;> rw [cellLaw_real_some] <;> norm_num
+
 private lemma variance_y₁ : Var[fun S => (P.y₁ S : ℝ); setBer(Set.univ, p)] =
     P.numRelationships 1 2 * (2 * p * (1 - p)) * (1 - 2 * p * (1 - p)) := by
-  obtain ⟨r, hr, h⟩ := (hasLaw_y₁ (p := p) P).1
-  rw [Population.variance_natCast p h, hr]
+  have h := covariance_observed (p := p) P ⟨1, by simp⟩ ⟨1, by simp⟩
+  rw [covariance_self Measurable.of_discrete.aemeasurable, (cellLaw_two p).1, ite_eq_left rfl] at h
+  simp_rw [y₁_eq]
+  rw [h]; ring
 
 private lemma variance_half_y₂ : Var[fun S => (P.y₂ S : ℝ) / 2; setBer(Set.univ, p)] =
     P.numRelationships 1 2 * p ^ 2 * (1 - p ^ 2) := by
-  obtain ⟨r, hr, h⟩ := hasLaw_observed_two (p := p) P
-  rw [← hr, ← Population.variance_natCast p h]
-  congr 1; ext S; rw [y₂_eq]; push_cast; ring
+  have h := covariance_observed (p := p) P ⟨2, by simp⟩ ⟨2, by simp⟩
+  rw [covariance_self Measurable.of_discrete.aemeasurable, (cellLaw_two p).2, ite_eq_left rfl] at h
+  simp_rw [y₂_eq, Nat.cast_mul, Nat.cast_ofNat, mul_div_cancel_left₀ _ (two_ne_zero' ℝ)]
+  rw [h]; ring
 
 private lemma covariance_y : cov[fun S => (P.y₁ S : ℝ), fun S => (P.y₂ S : ℝ) / 2; setBer(Set.univ, p)] =
     -(P.numRelationships 1 2 * (2 * p * (1 - p)) * p ^ 2) := by
-  obtain ⟨r, hr, h⟩ := (hasLaw_x₁₁ (p := p) P).1
-  have h1 := Population.variance_natCast p h
-  have h2 : (fun S => (P.observedAtLeast 1 2 1 1 S : ℝ)) =
-      fun S => (P.y₁ S : ℝ) + (P.y₂ S : ℝ) / 2 := by
-    ext S
-    have := counts P S
-    rw [this.2.2.2, this.2.1, this.2.2.1]; push_cast; ring
-  rw [h2, variance_fun_add (memLp _) (memLp _), variance_y₁, variance_half_y₂, hr] at h1
-  linear_combination h1 / 2
+  have h := covariance_observed (p := p) P ⟨1, by simp⟩ ⟨2, by simp⟩
+  rw [(cellLaw_two p).1, (cellLaw_two p).2, ite_eq_right (by simp)] at h
+  simp_rw [y₁_eq, y₂_eq, Nat.cast_mul, Nat.cast_ofNat, mul_div_cancel_left₀ _ (two_ne_zero' ℝ)]
+  rw [h]; ring
 
 /-- **Section 2** (`s2:moments`). The variances of `Y₁ = y₁ / (2 p q)` and `Y₂ = y₂ / (2 p ^ 2)`, and their
 covariance `-M₁₁`. -/
@@ -522,6 +544,14 @@ theorem variance_linear_min (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) (A : ℝ
     positivity
   positivity
 
+/-- **Section 2** (`s2:Mhat`). The variance of `M̂₁₁` is `M₁₁ q ^ 2 / (p (2 - p))`. -/
+theorem variance_x₁₁ (hp0 : (0 : ℝ) < p) :
+    Var[fun S => (P.observedAtLeast 1 2 1 1 S : ℝ) / (p * (2 - p)); setBer(Set.univ, p)] =
+      P.numRelationships 1 2 * (1 - p) ^ 2 / (p * (2 - p)) := by
+  have h := variance_Mhat P hp0 le_rfl
+  rw [show 1 - (1 - (p : ℝ)) ^ (1 + 1) = p * (2 - p) by ring] at h
+  exact h
+
 /-- **Section 2** (`s2:Mhat`). The unbiased linear estimator with the smallest variance is
 `(Y₁ 2 q + Y₂ p) / (2 q + p) = (y₁ + y₂ / 2) / (p (2 - p)) = x₁₁ / (p (2 - p)) = M̂₁₁`, and its variance is
 `M₁₁ q ^ 2 / (p (2 - p)) = M₁₁ q ^ 2 / (1 - q ^ 2)`. -/
@@ -535,18 +565,26 @@ theorem linear_min_eq_Mhat (hp0 : (0 : ℝ) < p) (hp1 : (p : ℝ) < 1) :
     Var[fun S => (P.observedAtLeast 1 2 1 1 S : ℝ) / (p * (2 - p)); setBer(Set.univ, p)] =
       P.numRelationships 1 2 * (1 - p) ^ 2 / (p * (2 - p)) ∧
     P.numRelationships 1 2 * (1 - (p : ℝ)) ^ 2 / (p * (2 - p)) =
-      P.numRelationships 1 2 * (1 - p) ^ 2 / (1 - (1 - p) ^ 2) := by
+      P.numRelationships 1 2 * (1 - p) ^ 2 / (1 - (1 - p) ^ 2) ∧
+    ∀ A : ℝ, Var[fun S => (P.observedAtLeast 1 2 1 1 S : ℝ) / (p * (2 - p)); setBer(Set.univ, p)] ≤
+      Var[fun S => A * ((P.y₁ S : ℝ) / (2 * p * (1 - p))) + (1 - A) * ((P.y₂ S : ℝ) / (2 * p ^ 2));
+        setBer(Set.univ, p)] := by
   have hq : (0 : ℝ) < 1 - p := by linarith
   have h2 : (0 : ℝ) < 2 - p := by linarith
   have hd : (p : ℝ) + 2 * (1 - p) = 2 - p := by ring
   have hx : 1 - (1 - (p : ℝ)) ^ 2 = p * (2 - p) := by ring
-  refine ⟨fun S => ⟨?_, ?_⟩, ?_, by rw [hx]⟩
-  · rw [hd]; field_simp; ring
-  · have := counts P S
+  have hlin (S : Set V) : 2 * (1 - (p : ℝ)) / (p + 2 * (1 - p)) * ((P.y₁ S : ℝ) / (2 * p * (1 - p))) +
+      (1 - 2 * (1 - (p : ℝ)) / (p + 2 * (1 - p))) * ((P.y₂ S : ℝ) / (2 * p ^ 2)) =
+        (P.y₁ S + P.y₂ S / 2) / (p * (2 - p)) := by
+    rw [hd]; field_simp; ring
+  have hobs (S : Set V) : ((P.y₁ S : ℝ) + P.y₂ S / 2) / (p * (2 - p)) =
+      (P.observedAtLeast 1 2 1 1 S : ℝ) / (p * (2 - p)) := by
+    have := counts P S
     rw [this.2.2.2, this.2.1, this.2.2.1]; push_cast; ring
-  · have h := variance_Mhat P hp0 le_rfl
-    rw [show 1 - (1 - (p : ℝ)) ^ (1 + 1) = p * (2 - p) by ring] at h
-    exact h
+  refine ⟨fun S => ⟨hlin S, hobs S⟩, variance_x₁₁ P hp0, by rw [hx], fun A => ?_⟩
+  have h := (variance_linear_min P hp0 hp1 A).1
+  simp_rw [hlin, hobs] at h
+  exact h
 
 /-- **Section 2** (`s2:A-q`). For `A = q`, the estimator is `Y₁ q + Y₂ p = (y₁ + y₂) / (2 p) = y / (2 p)`, and
 its variance is `M₁₁ q / (2 p)`. -/

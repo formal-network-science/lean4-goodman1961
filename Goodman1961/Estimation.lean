@@ -118,7 +118,7 @@ def total (y : (Finset.Icc d g → ℕ) × ℕ) : ℕ := ∑ j, y.1 j
 
 lemma measurable_total : Measurable (total (g := g) (d := d)) := measurable_of_countable _
 
-/-- The total `x` is binomial. -/
+/-- **Section 2** (`s2:Pr-x`), for any `s` and `k`. The total `x` is binomial. -/
 theorem hasLaw_total (M T : ℕ) :
     HasLaw total Bin(M, ⟨tailProb g d p, tailProb_mem g d p⟩) (simplifiedLaw g d p M T) := by
   have h1 : (cellLaw g d p).real {none}ᶜ = (⟨tailProb g d p, tailProb_mem g d p⟩ : I) := by
@@ -139,7 +139,8 @@ theorem hasLaw_total (M T : ℕ) :
     rfl
   exact h3.comp measurePreserving_fst.hasLaw
 
-/-- The number `z` is independent of the counts `w_j`. -/
+/-- **Equation (1)** (`eq:1`), for any `s` and `k`. The number `z` is independent of the counts `w_j`, so of
+their total `x`; the law of `x` depends on `M` only, and that of `z` on `T` only. -/
 theorem indepFun_simplifiedLaw (M T : ℕ) :
     IndepFun (Prod.fst : (Finset.Icc d g → ℕ) × ℕ → _) Prod.snd (simplifiedLaw g d p M T) := by
   exact indepFun_prod (X := id) (Y := id) measurable_id measurable_id
@@ -174,8 +175,8 @@ theorem hasCondDistrib_fst (hp : (0 : ℝ) < p) (hd : d ≤ g) (M T : ℕ) :
   rw [e1, e2, countLaw, Measure.map_map (measurable_of_countable _) measurable_comp_some]
   exact h1
 
-/-- **Sufficiency** of `(x, z)`: given `(x, z)`, the law of `(w, z)` depends neither on `M` nor on
-`T`. -/
+/-- **Section 2** (`s2:cond`), for any `s` and `k`. Sufficiency of `(x, z)`: given `(x, z)`, the law of
+`(w, z)` depends neither on `M` nor on `T`. -/
 theorem hasCondDistrib_simplifiedLaw (hp : (0 : ℝ) < p) (hd : d ≤ g) (M T : ℕ) :
     HasCondDistrib id (fun y => (total y, y.2))
       (multinomialKernel (tailLaw g d p) ∥ₖ (Kernel.id : Kernel ℕ ℕ)) (simplifiedLaw g d p M T) := by
@@ -234,7 +235,8 @@ lemma memLp_simplifiedLaw (M T : ℕ) (f : (Finset.Icc d g → ℕ) × ℕ → �
     exact ⟨fun j => (Finset.single_le_sum (f := y.1) (fun _ _ => Nat.zero_le _)
       (Finset.mem_univ j)).trans h1, h2⟩
 
-/-- An unbiased estimator `φ(x)` of `n` based on a binomial variable `x` of law `Bin(n, r)`, for all
+/-- **Section 2** (`s2:unique`), for any `s` and `k`, and without the equation for `n = 0`. An unbiased
+estimator `φ(x)` of `n` based on a binomial variable `x` of law `Bin(n, r)`, for all
 `n ≥ 1`, has at each `n` a variance no smaller than that of `x / r`, if `φ(0) = 0` (the equation for
 `n = 0`) or `n ≠ 1`. If `φ(0) = 0`, then `φ(x) = x / r`; otherwise `φ(x) - x / r` is a multiple of
 `(-(1 - r) / r) ^ x`, which is uncorrelated with `x` for `n ≥ 2`. -/
@@ -284,7 +286,8 @@ noncomputable def improve (g d : ℕ) (p : I) (T : ℕ) (f : (Finset.Icc d g →
   ∫ u, (∫ y, f y ∂(multinomialKernel (tailLaw g d p) ∥ₖ (Kernel.id : Kernel ℕ ℕ)) u)
     ∂(Kernel.id ×ₖ Kernel.const ℕ Bin(T, p) : Kernel ℕ (ℕ × ℕ)) x
 
-/-- Blackwell's theorem, applied twice: `improve g d p T f` has the expectation of `f` for all `M`. -/
+/-- **Section 2** (`s2:blackwell`), for any `s` and `k`. Blackwell's method, applied to `(x, z)` and then
+to `x`: `improve g d p T f` has the expectation of `f` for all `M`. -/
 theorem integral_improve (hp : (0 : ℝ) < p) (hd : d ≤ g) (M T : ℕ)
     (f : (Finset.Icc d g → ℕ) × ℕ → ℝ) :
     ∫ y, improve g d p T f (total y) ∂simplifiedLaw g d p M T = ∫ y, f y ∂simplifiedLaw g d p M T := by
@@ -296,8 +299,8 @@ theorem integral_improve (hp : (0 : ℝ) < p) (hd : d ≤ g) (M T : ℕ)
     (hasCondDistrib_simplifiedLaw hp hd M T) (measurable_of_countable _).stronglyMeasurable
     ((memLp_simplifiedLaw M T _).integrable one_le_two)
 
-/-- Blackwell's theorem, applied twice: the variance of `improve g d p T f` is no larger than that of
-`f`. -/
+/-- **Section 2** (`s2:blackwell`), for any `s` and `k`. The variance of `improve g d p T f` is no larger
+than that of `f`. -/
 theorem variance_improve_le (hp : (0 : ℝ) < p) (hd : d ≤ g) (M T : ℕ)
     (f : (Finset.Icc d g → ℕ) × ℕ → ℝ) :
     Var[fun y => improve g d p T f (total y); simplifiedLaw g d p M T] ≤

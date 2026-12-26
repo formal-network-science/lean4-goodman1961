@@ -1028,19 +1028,46 @@ theorem limitProportion_one_two (k : ℕ) (p : I) :
   · simp only [limitProportion]
     rw [mul_comm (k : ℝ) (p : ℝ)]
 
-/-- **Section 5** (`s5:Is-bound`). `I_s ≤ 1 - (1 - p) ^ (c_{sk} + 1)`, from Theorem 3: the proportion
-interviewed in each finite population has this bound. -/
+/-- **Section 5** (`s5:Is-bound`). `I_s ≤ 1 - (1 - p) ^ (c_{sk} + 1)`, from Theorem 3: this bounds the
+expected proportion interviewed in every finite population, and the proportion converges in probability
+to `I_s`. -/
 theorem limitProportion_le_of_theorem3 (k s : ℕ) (p : I) :
     limitProportion k p s ≤ 1 - (1 - (p : ℝ)) ^ (geomSum s k + 1) := by
-  refine le_of_tendsto (tendsto_integral_proportion k s p) ?_
+  have hB : 0 ≤ 1 - (1 - (p : ℝ)) ^ (geomSum s k + 1) :=
+    sub_nonneg.2 (pow_le_one₀ (sub_nonneg.2 p.2.2) (by linarith [p.2.1]))
+  refine le_of_forall_pos_le_add fun ε hε => sub_le_iff_le_add.1 ?_
+  rcases le_or_gt (limitProportion k p s - ε) 0 with h0 | h0
+  · exact h0.trans hB
+  have hlim := ((proportion_interviewed_tendsto k s p hε).const_sub 1).const_mul
+    (limitProportion k p s - ε)
+  rw [sub_zero, mul_one] at hlim
+  refine le_of_tendsto hlim ?_
   filter_upwards [eventually_isProbabilityMeasure k, eventually_gt_atTop 0] with N hN hN0
-  have h : ∀ P : Population (Fin N) k,
-      ∫ S, ((P.interviewed S s).ncard : ℝ) / N ∂setBer(Set.univ, p) ≤
-        1 - (1 - (p : ℝ)) ^ (geomSum s k + 1) := fun P => by
-    rw [integral_div, div_le_iff₀ (by exact_mod_cast hN0), mul_comm]
-    simpa using integral_interviewed_le (p := p) P s
-  simpa using integral_mono (μ := randomChoices (Fin N) k) (integrable_of_finite' _)
-    (integrable_const _) h
+  set μ := (randomChoices (Fin N) k).prod setBer((Set.univ : Set (Fin N)), p)
+  set X : Population (Fin N) k × Set (Fin N) → ℝ := fun x => ((x.1.interviewed x.2 s).ncard : ℝ) / N
+  -- The expected proportion is at most the bound of Theorem 3.
+  have h1 : ∫ x, X x ∂μ ≤ 1 - (1 - (p : ℝ)) ^ (geomSum s k + 1) := by
+    refine (integral_prod _ (integrable_of_finite' _)).trans_le ?_
+    have h (P : Population (Fin N) k) : ∫ S, X (P, S) ∂setBer(Set.univ, p) ≤
+        1 - (1 - (p : ℝ)) ^ (geomSum s k + 1) := by
+      rw [integral_div, div_le_iff₀ (by exact_mod_cast hN0), mul_comm]
+      simpa using integral_interviewed_le (p := p) P s
+    simpa using integral_mono (μ := randomChoices (Fin N) k) (integrable_of_finite' _)
+      (integrable_const _) h
+  -- The proportion is larger than `I_s - ε` with a probability close to one.
+  have h2 : 1 - μ.real {x | ε ≤ |X x - limitProportion k p s|} ≤
+      μ.real {x | limitProportion k p s - ε ≤ X x} := by
+    rw [← probReal_compl_eq_one_sub .of_discrete]
+    refine measureReal_mono fun x hx => ?_
+    have hx' : |X x - limitProportion k p s| < ε := not_le.1 hx
+    have := (abs_lt.1 hx').1
+    change limitProportion k p s - ε ≤ X x
+    linarith
+  calc _ ≤ (limitProportion k p s - ε) * μ.real {x | limitProportion k p s - ε ≤ X x} :=
+        mul_le_mul_of_nonneg_left h2 h0.le
+    _ ≤ ∫ x, X x ∂μ := mul_meas_ge_le_integral_of_nonneg
+        (.of_forall fun x => by positivity) (integrable_of_finite' _) _
+    _ ≤ _ := h1
 
 /-- **Section 5** (`s5:Is-induction`). `I_s ≤ 1 - (1 - p) ^ (c_{sk} + 1)`, by induction on `s`. -/
 theorem limitProportion_le (k s : ℕ) (p : I) :

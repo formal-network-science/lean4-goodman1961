@@ -32,8 +32,9 @@ private lemma exists_population_of_size {N M T : ℕ} (hN : 2 * M + T = N)
     (h : 1 ≤ M ∨ ¬ Population.Exceptional 1 1 T) :
     ∃ Q : Population (Fin N) 1, Q.numRelationships 1 2 = M ∧ Q.numOutside 1 2 = T := by
   obtain ⟨N', Q, hM, hT⟩ := Population.exists_population (s := 1) (k := 1) le_rfl le_rfl M T h
-  have h := Q.mul_numRelationships_add_numOutside 1 (1 + 1)
-  rw [hM, hT, Fintype.card_fin] at h
+  have h := (card_members Q).2
+  rw [show Q.numRelationships 1 2 = M from hM, show Q.numOutside 1 2 = T from hT,
+    Fintype.card_fin] at h
   obtain rfl : N' = N := by omega
   exact ⟨Q, hM, hT⟩
 
@@ -116,24 +117,27 @@ theorem hasLaw_z₁₁ (hp : (0 : ℝ) < p) :
     ∫ S, (P.sampledOutside 1 2 S : ℝ) / p ∂setBer(Set.univ, p) = (P.numOutside 1 2 : ℝ) ∧
     ∫ S, Mtilde p P S ∂setBer(Set.univ, p) = (P.numRelationships 1 2 : ℝ) ∧
     Var[Mtilde p P; setBer(Set.univ, p)] = P.numOutside 1 2 * (1 - p) / (4 * p) := by
-  obtain ⟨-, h2, h3, h4, h5, -⟩ := known_size (s := 1) (k := 1) P hp le_rfl
-  refine ⟨h2, Population.integral_natCast p h2, h3, ?_, ?_⟩
-  · have : Mtilde p P = fun S =>
-        ((Fintype.card V : ℝ) - P.sampledOutside 1 (1 + 1) S / p) / (1 + 1 : ℕ) := by
-      ext S; norm_num [Mtilde]
-    rw [this]; exact h4
-  · have : Mtilde p P = fun S =>
-        ((Fintype.card V : ℝ) - P.sampledOutside 1 (1 + 1) S / p) / (1 + 1 : ℕ) := by
-      ext S; norm_num [Mtilde]
-    rw [this, h5]
-    norm_num
+  have hz := P.hasLaw_sampledOutside (s := 1) (g := 2) p
+  have hE := Population.integral_natCast p hz
+  have hEz : ∫ S, (P.sampledOutside 1 2 S : ℝ) / p ∂setBer(Set.univ, p) = P.numOutside 1 2 := by
+    rw [integral_div, hE, mul_div_cancel_right₀ _ hp.ne']
+  have hN : (Fintype.card V : ℝ) = 2 * P.numRelationships 1 2 + P.numOutside 1 2 := by
+    exact_mod_cast (card_members P).2.symm
+  refine ⟨hz, hE, hEz, ?_, ?_⟩
+  · simp only [Mtilde]
+    rw [integral_div, integral_sub (integrable_const _) (integrable_of_finite' _), hEz, integral_const,
+      probReal_univ, one_smul, hN]
+    ring
+  · have h1 : Mtilde p P = fun S =>
+        (Fintype.card V : ℝ) / 2 - 1 / (2 * p) * (P.sampledOutside 1 2 S : ℝ) := by
+      ext S; simp only [Mtilde]; field_simp
+    rw [h1, variance_const_sub Measurable.of_discrete.aestronglyMeasurable, variance_const_mul,
+      Population.variance_natCast p hz]
+    field_simp
     ring
 
 private lemma variance_Mhat' (hp : (0 : ℝ) < p) : Var[Mhat p P; setBer(Set.univ, p)] =
-    P.numRelationships 1 2 * (1 - p) ^ 2 / (p * (2 - p)) := by
-  have h := variance_Mhat P hp le_rfl
-  rw [show 1 - (1 - (p : ℝ)) ^ (1 + 1) = p * (2 - p) by ring] at h
-  exact h
+    P.numRelationships 1 2 * (1 - p) ^ 2 / (p * (2 - p)) := variance_x₁₁ P hp
 
 private lemma integral_Mhat' (hp : (0 : ℝ) < p) : ∫ S, Mhat p P S ∂setBer(Set.univ, p) =
     (P.numRelationships 1 2 : ℝ) := (hasLaw_x₁₁ P).2.2.2 hp

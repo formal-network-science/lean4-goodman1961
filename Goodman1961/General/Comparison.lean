@@ -58,11 +58,6 @@ lemma pow_eq_pow_rpow {q : ℝ} (hq : 0 ≤ q) (n b : ℕ) :
   rw [← Real.rpow_natCast q (b + 1), ← Real.rpow_mul hq, Nat.cast_add_one, mul_div_cancel₀ _ hb,
     Real.rpow_natCast]
 
-/-- The function `x / (1 - x)` is increasing on `x < 1`. -/
-lemma div_one_sub_lt {x y : ℝ} (hxy : x < y) (hy : y < 1) : x / (1 - x) < y / (1 - y) := by
-  rw [div_lt_div_iff₀ (by linarith) (by linarith)]
-  nlinarith
-
 /-- **Section 4** (`s4:fraction`). The sampling fraction of the `s - 1` stage sample with the maximum
 expected proportion `f` is `p' = 1 - (1 - f) ^ (1 / (c_{s-1,k} + 1))`. Both samples have the maximum
 expected proportion `f` exactly when `(1 - p') ^ (c_{s-1,k} + 1) = (1 - p) ^ (c_{sk} + 1)`. -/
@@ -106,13 +101,15 @@ theorem integral_variance_Mstar (hp : (0 : ℝ) < p') (hs : 1 ≤ s) :
       Var[fun S => (P.observedAtLeast s (s + k) (s - 1) (k + 1) S : ℝ) / (1 - missProb s k p');
           setBer(Set.univ, p')] =
         P.numRelationships s (s + k) * missProb s k p' / (1 - missProb s k p') := by
-  have h1 := P.integral_estimator (s := s) (g := s + k) (t := s - 1) (d := k + 1) p' hp (by omega)
-    (by omega) (.inr (by omega))
-  have h2 := P.variance_estimator (s := s) (g := s + k) (t := s - 1) (d := k + 1) p' hp (by omega)
-    (by omega) (.inr (by omega))
-  rw [tailProb_eq_one_sub_missProb hs] at h1 h2
-  rw [sub_sub_cancel] at h2
-  exact ⟨h1, h2⟩
+  obtain ⟨r, hr, hlaw, hE⟩ := hasLaw_w (p' := p') P hs
+  have h0 : 0 < 1 - missProb s k p' := by
+    rw [← tailProb_eq_one_sub_missProb hs]; exact tailProb_pos hp (by omega)
+  have h := Population.variance_natCast p' hlaw
+  refine ⟨by rw [integral_div, hE, mul_div_cancel_right₀ _ h0.ne'], ?_⟩
+  simp_rw [div_eq_mul_inv _ (1 - missProb s k p')]
+  rw [variance_mul_const, h, hr]
+  field_simp
+  ring
 
 /-- **Section 4** (`s4:Mstar-mvu`). `M*` has minimum variance among the unbiased estimators of `M_{sk}`
 based on `(w_{s,k,k+1}, …, w_{s,k,s+k})`, when the population characteristics are unknown. -/
@@ -239,11 +236,16 @@ theorem variance_Mhat_lt_variance_Mstar_one (hk : 1 ≤ k) (hp0 : (0 : ℝ) < p)
     rw [tailProb_eq_one_sub_missProb le_rfl] at this
     linarith
   have hM' : (0 : ℝ) < P.numRelationships 1 (1 + k) := by exact_mod_cast hM
-  have h4 := variance_Mhat P hp0 le_rfl
-  have h5 := (integral_variance_Mstar P hp0' le_rfl).2
-  rw [Nat.sub_self] at h5
-  rw [h4, h5, add_comm 1 k, ← h, mul_div_assoc, mul_div_assoc]
-  exact mul_lt_mul_of_pos_left (div_one_sub_lt h1 h2) (by rwa [add_comm 1 k] at hM')
+  -- For `s = 1` the exponent `g_{1k}` is one.
+  have hg : compExponent 1 k = 1 := by
+    have : (k : ℝ) + 1 ≠ 0 := by positivity
+    simp [compExponent, geomSum, add_comm (1 : ℝ), this]
+  have h4 := (variance_Mstar_sub_variance_Mhat P hp0 hp0' le_rfl (by simpa [geomSum] using h)).2
+  rw [Nat.sub_self, hg, Real.rpow_one, sub_sub_cancel] at h4
+  rw [← sub_pos, h4]
+  have h5 : 0 < 1 - missProb 1 k p' := sub_pos.2 h2
+  have h6 : 0 < missProb 1 k p' - (1 - (p' : ℝ)) := sub_pos.2 h1
+  positivity
 
 /-- **Section 4** (`s4:negative`). It is not always the case that an `s` stage sample is preferable to a
 comparable `s - 1` stage sample, except when `k = 1` or `s = 1`: for all `s ≥ 2` and `k ≥ 2`, the
@@ -327,8 +329,9 @@ theorem variance_Mstar_lt_variance_Mhat (hs : 2 ≤ s) (hk : 2 ≤ k) :
     have hg0 : 0 < g := by rw [hg, compExponent]; positivity
     exact Real.rpow_lt_one hε0.le (by linarith) hg0
   have hM' : (0 : ℝ) < Q.numRelationships s (s + k) := by exact_mod_cast hM
-  rw [(integral_variance_Mstar Q hp0' hs1).2, (variance_Mhat_eq_rpow Q hp0 hs1 rfl h).2,
-    mul_div_assoc, mul_div_assoc]
-  exact mul_lt_mul_of_pos_left (div_one_sub_lt h3 h7) hM'
+  rw [← sub_neg, (variance_Mstar_sub_variance_Mhat Q hp0 hp0' hs1 h).2]
+  have h8 : 0 < 1 - ε ^ g := sub_pos.2 h7
+  have h9 : 0 < 1 - missProb s k p' := by linarith
+  exact div_neg_of_neg_of_pos (mul_neg_of_pos_of_neg hM' (sub_neg.2 h3)) (mul_pos h9 h8)
 
 end Goodman1961

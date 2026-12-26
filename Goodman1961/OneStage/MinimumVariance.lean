@@ -205,15 +205,18 @@ theorem exists_estimator_of_x₁₁ (hp : (0 : ℝ) < p) (Mplus : ℕ → ℕ �
     simp only [Population.total_simplified] at h3
     exact h3
 
+private lemma tailProb_two_one : tailProb 2 1 p = p * (2 - p) := by rw [tailProb_one]; ring
+
 /-- The success probability `1 - (1 - p) ^ 2 = p (2 - p)` of `x₁₁`. -/
 private lemma exists_prob (hp : (0 : ℝ) < p) : ∃ r : I, (r : ℝ) = p * (2 - p) ∧ (0 : ℝ) < r ∧
     ∀ (N : ℕ) (Q : Population (Fin N) 1),
       HasLaw (Q.observedAtLeast 1 2 1 1) Bin(Q.numRelationships 1 2, r) setBer(Set.univ, p) := by
   have h2 : (0 : ℝ) < 2 - p := by have := p.2.2; linarith
-  refine ⟨⟨tailProb 2 1 p, tailProb_mem 2 1 p⟩, ?_, tailProb_pos hp (by norm_num), fun N Q =>
-    Q.hasLaw_observedAtLeast p le_rfl (.inl le_rfl)⟩
-  change tailProb 2 1 p = _
-  rw [tailProb_one]; ring
+  refine ⟨⟨tailProb 2 1 p, tailProb_mem 2 1 p⟩, tailProb_two_one, tailProb_pos hp (by norm_num),
+    fun N Q => ?_⟩
+  obtain ⟨r, hr, h⟩ := (hasLaw_x₁₁ (p := p) Q).1
+  rwa [show r = ⟨tailProb 2 1 p, tailProb_mem 2 1 p⟩ from
+    Subtype.ext (hr.trans (tailProb_one 2 p).symm)] at h
 
 private lemma integral_div_binomial {r : I} (hr : (0 : ℝ) < r) (M : ℕ) :
     ∫ x : ℕ, (x : ℝ) / r ∂Bin(M, r) = M := by
@@ -329,24 +332,9 @@ theorem not_unique_estimator_of_x₁₁_z₁₁ (hp0 : (0 : ℝ) < p) :
   · simp only [c, d]
     simp [hp0.ne']
 
-private lemma tailProb_two_one : tailProb 2 1 p = p * (2 - p) := by rw [tailProb_one]; ring
-
 private lemma cast_observedAtLeast (S : Set V) : (P.observedAtLeast 1 2 1 1 S : ℝ) =
     (P.observed 1 2 1 S 1 : ℝ) + P.observed 1 2 1 S 2 := by
   rw [(counts P S).2.2.2]; push_cast; ring
-
-/-- **Section 2** (`s2:mvu-w`). `M̂₁₁` has the smallest variance among all functions of `w₁₁₁` and `w₁₁₂` that
-are unbiased estimators of `M₁₁`. -/
-theorem variance_Mhat_le_of_w (hp : (0 : ℝ) < p) {f : ℕ → ℕ → ℝ}
-    (hf : ∀ (N : ℕ) (Q : Population (Fin N) 1),
-      ∫ S, f (Q.observed 1 2 1 S 1) (Q.observed 1 2 1 S 2) ∂setBer(Set.univ, p) =
-        Q.numRelationships 1 2) :
-    Var[fun S => (P.observedAtLeast 1 2 1 1 S : ℝ) / (p * (2 - p)); setBer(Set.univ, p)] ≤
-      Var[fun S => f (P.observed 1 2 1 S 1) (P.observed 1 2 1 S 2); setBer(Set.univ, p)] := by
-  have h := variance_estimator_le_of_counts (s := 1) (k := 1) (t := 1) (d := 1) P hp le_rfl le_rfl le_rfl
-    (by norm_num) (Or.inl le_rfl) (f := fun w => f (w ⟨1, by simp⟩) (w ⟨2, by simp⟩)) hf
-  rw [show tailProb (1 + 1) 1 p = p * (2 - p) from tailProb_two_one] at h
-  exact h
 
 /-- **Theorem 1** (`thm:1`), under the premise of the paper's proof: if the parameter `(M, T)` of the joint
 law of the simplified set of data ranges through the Cartesian product of `{0, 1, 2, …}` with itself,
@@ -381,6 +369,34 @@ theorem theorem1 (hp : (0 : ℝ) < p) {f : ℕ → ℕ → ℕ → ℝ}
       · exact Or.inr h2.2⟩
   rw [show 1 - (1 - (p : ℝ)) ^ (1 + 1) = p * (2 - p) by ring] at h
   simp_rw [← cast_observedAtLeast]
+  exact h
+
+/-- The variance of an estimator based on `w₁₁₁` and `w₁₁₂` depends on the population through `M₁₁` only. -/
+private lemma variance_observed (f : ℕ → ℕ → ℝ) :
+    Var[fun S => f (P.observed 1 2 1 S 1) (P.observed 1 2 1 S 2); setBer(Set.univ, p)] =
+      Var[fun w => f (w ⟨1, by simp⟩) (w ⟨2, by simp⟩);
+        countLaw 2 1 p (P.numRelationships 1 2)] := by
+  rw [← (P.hasLaw_observed (s := 1) (g := 2) (t := 1) (d := 1) p le_rfl (Or.inl le_rfl)).map_eq,
+    variance_map (measurable_of_countable _).aemeasurable Measurable.of_discrete.aemeasurable]
+  rfl
+
+/-- **Section 2** (`s2:mvu-w`). `M̂₁₁` has the smallest variance among all functions of `w₁₁₁` and `w₁₁₂` that
+are unbiased estimators of `M₁₁`. This follows from Theorem 1: the variances depend on `M₁₁` only, and
+Theorem 1 holds at the populations without individuals outside the mutual relationships. -/
+theorem variance_Mhat_le_of_w (hp : (0 : ℝ) < p) {f : ℕ → ℕ → ℝ}
+    (hf : ∀ (N : ℕ) (Q : Population (Fin N) 1),
+      ∫ S, f (Q.observed 1 2 1 S 1) (Q.observed 1 2 1 S 2) ∂setBer(Set.univ, p) =
+        Q.numRelationships 1 2) :
+    Var[fun S => (P.observedAtLeast 1 2 1 1 S : ℝ) / (p * (2 - p)); setBer(Set.univ, p)] ≤
+      Var[fun S => f (P.observed 1 2 1 S 1) (P.observed 1 2 1 S 2); setBer(Set.univ, p)] := by
+  obtain ⟨N, Q, hM, hT⟩ := Population.exists_population (s := 1) (k := 1) le_rfl le_rfl
+    (P.numRelationships 1 2) 0 (Or.inr (by simp [Population.Exceptional]))
+  have hT' : Q.numOutside 1 2 = 0 := hT
+  have h := theorem1 Q hp (f := fun a b _ => f a b) hf (by omega)
+  simp_rw [cast_observedAtLeast]
+  have hM' : Q.numRelationships 1 2 = P.numRelationships 1 2 := hM
+  rw [variance_observed Q fun a b => ((a : ℝ) + b) / (p * (2 - p)), variance_observed Q f, hM'] at h
+  rw [variance_observed P fun a b => ((a : ℝ) + b) / (p * (2 - p)), variance_observed P f]
   exact h
 
 /-- The simplified set of data, from the three numbers `w₁₁₁`, `w₁₁₂` and `z₁₁`. -/

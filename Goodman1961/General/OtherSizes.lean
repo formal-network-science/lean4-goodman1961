@@ -227,14 +227,18 @@ theorem not_exists_relationship_two_two (N : ℕ) (P : Population (Fin N) 2) :
   rw [h6] at h4
   exact absurd h4 (by decide)
 
-/-- **Section 4** (`s4:g-one`). For `s = 1`, `g = 1 + k`; for `k = 1`, `g ≤ 1 + s`. Thus
-`M_{skg} = M_{g-k,k}` for all `g` between `1 + k` and `1 + c_{sk}` when `s = 1` or `k = 1`. -/
+/-- **Section 4** (`s4:g-one`). From the bounds on `g`: for `s = 1` every relationship has `g = 1 + k`
+individuals, and for `k = 1` it has at most `1 + s`. Thus `M_{skg} = M_{g-k,k}` for all `g` between
+`1 + k` and `1 + c_{sk}` when `s = 1` or `k = 1`. -/
 theorem relationships_eq_of_one (hs : 1 ≤ s) (h : s = 1 ∨ k = 1) (hg : 1 + k ≤ g)
     (hgc : g ≤ 1 + geomSum s k) :
-    geomSum 1 k = k ∧ geomSum s 1 = s ∧ P.relationships s g = P.relationships (g - k) g := by
+    (∀ A ∈ P.relationships s g, A.Nonempty → (s = 1 → g = 1 + k) ∧ (k = 1 → g ≤ 1 + s)) ∧
+      P.relationships s g = P.relationships (g - k) g := by
   have h1 : geomSum 1 k = k := by simp [geomSum]
   have h2 : geomSum s 1 = s := by simp [geomSum]
-  refine ⟨h1, h2, relationships_eq_of_le P hg ?_⟩
+  refine ⟨fun A hA hne => ?_, relationships_eq_of_le P hg ?_⟩
+  · have h3 := card_relationship_le P hA hs hne
+    exact ⟨by rintro rfl; omega, by rintro rfl; omega⟩
   rcases h with rfl | rfl <;> omega
 
 /-- A population in which each individual, if asked, would list `k` different individuals other than
